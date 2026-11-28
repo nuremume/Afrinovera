@@ -1,36 +1,37 @@
 /**
  * AFRINOVERA Technologies — Unified Design System Tokens & Semantic Component Primitives
- * Centralizes brand colors, typography scales, spacing units, radii, and CSS variable mappings.
+ * Centralizes brand colors (§5.2), typography scales, spacing units, radii, and CSS variable mappings.
  */
 
 export const BRAND_COLORS = {
-  // Primary Brand Navy
-  navy950: '#060E1F',
-  navy900: '#0A192F',
-  navy800: '#112240',
+  // Primary Brand Navy (§5.2: #071426 & #0B1F3A)
+  navy950: '#071426',
+  navy900: '#0B1F3A',
+  navy800: '#132A4A',
 
-  // Primary Action Blue
+  // Primary Action Electric Blue (§5.2: #2563EB)
   blue700: '#1D4ED8',
   blue600: '#2563EB',
   blue50: '#EFF6FF',
 
-  // Technical Accent Cyan
+  // Technical Accent Cyan (§5.2: #22D3EE)
   cyan500: '#06B6D4',
   cyan400: '#22D3EE',
 
-  // Semantic Surfaces
+  // Semantic Surfaces (§5.2: #FFFFFF & #F3F6FA)
   surface: '#FFFFFF',
-  surfaceMuted: '#F8FAFC',
-  surfaceSubtle: '#F1F5F9',
+  surfaceMuted: '#F3F6FA',
+  surfaceSubtle: '#E8EEF5',
 
   // Borders
-  border: '#E2E8F0',
-  borderStrong: '#CBD5E1',
+  border: '#DCE4EE',
+  borderStrong: '#C4D0DF',
 
-  // Ink / Text Hierarchy
-  inkPrimary: '#0F172A',
+  // Ink / Text Hierarchy (WCAG AA contrast on light & dark surfaces)
+  inkPrimary: '#071426',
   inkSecondary: '#475569',
   inkMuted: '#64748B',
+  inkOnDarkMuted: '#94A3B8',
 
   // Status
   success700: '#047857',
@@ -131,17 +132,17 @@ export const UI = {
     'rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]',
 
   btnPrimary:
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-600 transition-colors disabled:opacity-60',
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] bg-blue-700 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-600 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0',
   btnPrimaryCompact:
-    'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-600 transition-colors disabled:opacity-60',
+    'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-600 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0',
   btnNavy:
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-800 transition-colors disabled:opacity-60',
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-navy-800 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0',
   btnSecondaryDark:
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] border border-slate-600 px-6 py-3 text-sm font-semibold text-white hover:bg-navy-800 transition-colors',
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] border border-slate-600 px-6 py-3 text-sm font-semibold text-white hover:bg-navy-800 transition-colors whitespace-nowrap shrink-0',
   btnSecondaryLight:
-    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[var(--color-surface-muted)] transition-colors',
+    'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[var(--color-surface-muted)] transition-colors whitespace-nowrap shrink-0',
   btnLink:
-    'inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-blue-700 hover:text-blue-600 transition-colors',
+    'inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-blue-700 hover:text-blue-600 transition-colors whitespace-nowrap',
 
   input:
     'w-full min-h-[44px] rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3.5 py-2 text-base sm:text-sm text-[var(--color-ink-primary)] placeholder-slate-400 focus:border-blue-600 focus:outline-none',

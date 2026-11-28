@@ -4,6 +4,7 @@ import {
   Compass,
   Cpu,
   Globe,
+  Layers,
   Network,
   ShieldCheck,
   Wrench,
@@ -11,6 +12,7 @@ import {
 import type {
   BlogPostItem,
   CompanySettings,
+  IndustryItem,
   Locale,
   ProjectItem,
   ServiceItem,
@@ -18,6 +20,7 @@ import type {
 import { pickText, t } from '../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { useNavigate } from 'react-router-dom';
+import { organizationJsonLd, SeoHead } from '../lib/seo';
 
 const PROCESS_STEPS = [
   'Initial Consultation',
@@ -39,10 +42,17 @@ const SERVICE_ICONS: Record<string, typeof Globe> = {
   Compass,
 };
 
+function formatProjectTypeLabel(projectType: ProjectItem['projectType']) {
+  if (projectType === 'DEMONSTRATION') return 'Demonstration Showcase';
+  if (projectType === 'CONCEPT') return 'Concept Prototype';
+  return 'Client Project';
+}
+
 export function HomePage({
   locale,
   onLocaleChange,
   services,
+  industries = [],
   featuredProjects,
   latestPosts,
   settings,
@@ -53,6 +63,7 @@ export function HomePage({
   locale: Locale;
   onLocaleChange: (next: Locale) => void;
   services: ServiceItem[];
+  industries?: IndustryItem[];
   featuredProjects: ProjectItem[];
   latestPosts: BlogPostItem[];
   settings: CompanySettings | null;
@@ -61,9 +72,17 @@ export function HomePage({
   onRetry?: () => void;
 }) {
   const navigate = useNavigate();
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   return (
     <div>
+      <SeoHead
+        title="AFRINOVERA Technologies | Innovation Beyond Boundaries."
+        description="Building intelligent solutions. Creating global opportunities. Shaping the future through technology. Web development, software solutions, owner-authorized cybersecurity, computer repair, and IT infrastructure."
+        path="/"
+        jsonLd={origin ? organizationJsonLd(origin) : undefined}
+      />
+
       {error && (
         <div className="border-b border-red-200 bg-red-50 px-4 py-3">
           <div className={`${SPACING.container} flex flex-wrap items-center justify-between gap-3 text-sm text-red-800`}>
@@ -76,6 +95,7 @@ export function HomePage({
           </div>
         </div>
       )}
+
       {/* 1. PROPOSITION: Asymmetric 2-Column Hero Split */}
       <section className={UI.darkBanner}>
         <div className={`${SPACING.container} py-12 sm:py-16 lg:py-20`}>
@@ -107,11 +127,14 @@ export function HomePage({
           </div>
 
           <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-between space-y-8 py-1">
-              <div className="space-y-5">
+            <div className="lg:col-span-6 flex flex-col justify-between space-y-6 py-1">
+              <div className="space-y-4">
                 <h1 className={`${TYPOGRAPHY.scale.heroDisplay} text-white max-w-xl`}>
                   {t(locale, 'hero.headline')}
                 </h1>
+                <p className="text-sm sm:text-base font-semibold text-cyan-400 max-w-xl">
+                  {settings?.brandStatement || t(locale, 'hero.statement')}
+                </p>
                 <p className={`max-w-xl ${TYPOGRAPHY.scale.leadDark}`}>
                   {t(locale, 'hero.subcopy')}
                 </p>
@@ -150,7 +173,7 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Optional Verified Statistics Strip (only when enabled in Admin Settings) */}
+      {/* Optional Verified Metrics Strip (only when enabled in Admin Settings) */}
       {settings?.showStatsOnHome && settings.verifiedStats?.length > 0 && (
         <section className="border-b border-[var(--color-border)] bg-[var(--color-surface-muted)]">
           <div className={`${SPACING.container} py-8`}>
@@ -203,56 +226,99 @@ export function HomePage({
               ))
             ) : (
               services.map((svc, idx) => {
-              const isWide = idx === 0 || idx === 3;
-              const Icon = SERVICE_ICONS[svc.icon] || Globe;
-              return (
-                <div
-                  key={svc.id}
-                  className={`flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-6 sm:p-7 hover:bg-[var(--color-surface)] hover:border-[var(--color-border-strong)] transition-colors ${
-                    isWide ? 'md:col-span-2' : 'md:col-span-1'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className={TYPOGRAPHY.scale.monoIndex}>
-                        0{idx + 1}.
-                      </span>
-                      <Icon className="h-5 w-5 text-slate-400" aria-hidden="true" />
+                const isWide = idx === 0 || idx === 3;
+                const Icon = SERVICE_ICONS[svc.icon] || Globe;
+                return (
+                  <div
+                    key={svc.id}
+                    className={`flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface-muted)]/70 p-6 sm:p-7 hover:bg-[var(--color-surface)] hover:border-[var(--color-border-strong)] transition-colors ${
+                      isWide ? 'md:col-span-2' : 'md:col-span-1'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className={TYPOGRAPHY.scale.monoIndex}>
+                          0{idx + 1}.
+                        </span>
+                        <Icon className="h-5 w-5 text-slate-400" aria-hidden="true" />
+                      </div>
+                      <h3 className="mt-3 text-xl font-bold text-navy-900">
+                        {pickText(svc.title, locale)}
+                      </h3>
+                      <p className={`mt-2.5 max-w-xl ${TYPOGRAPHY.scale.body}`}>
+                        {pickText(svc.summary, locale)}
+                      </p>
                     </div>
-                    <h3 className="mt-3 text-xl font-bold text-navy-900">
-                      {pickText(svc.title, locale)}
-                    </h3>
-                    <p className={`mt-2.5 max-w-xl ${TYPOGRAPHY.scale.body}`}>
-                      {pickText(svc.summary, locale)}
-                    </p>
-                  </div>
 
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)]/80 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/services/${svc.slug}`)}
-                      className={UI.btnLink}
-                    >
-                      Explore Details <ArrowRight className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/quote?service=${svc.slug}`)}
-                      className="inline-flex min-h-[40px] items-center text-xs font-semibold text-[var(--color-ink-secondary)] hover:text-navy-900"
-                    >
-                      Request Quote
-                    </button>
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)]/80 pt-4">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/services/${svc.slug}`)}
+                        className={UI.btnLink}
+                      >
+                        Explore Details <ArrowRight className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/quote?service=${svc.slug}`)}
+                        className="inline-flex min-h-[40px] items-center text-xs font-semibold text-[var(--color-ink-secondary)] hover:text-navy-900 whitespace-nowrap shrink-0"
+                      >
+                        Request Quote
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
+                );
               })
             )}
           </div>
         </div>
       </section>
 
-      {/* 3. PROOF / CASE STUDIES: Adjacent to Capabilities */}
-      <section className={`${SPACING.sectionYLg} bg-[var(--color-surface-muted)] border-y border-[var(--color-border)]`}>
+      {/* 2b. INDUSTRIES WE SERVE */}
+      {industries.length > 0 && (
+        <section className={`${SPACING.sectionY} bg-[var(--color-surface-muted)] border-t border-[var(--color-border)]`}>
+          <div className={SPACING.container}>
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end mb-8">
+              <div>
+                <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>
+                  {t(locale, 'section.industries')}
+                </h2>
+                <p className={`mt-2 ${TYPOGRAPHY.scale.leadLight}`}>
+                  Sector-adapted software, security reviews, and IT infrastructure for modern organizations.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/industries')}
+                className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
+              >
+                Explore All 10 Sectors <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {industries.slice(0, 10).map((ind) => (
+                <button
+                  key={ind.id}
+                  type="button"
+                  onClick={() => navigate(`/industries/${ind.slug}`)}
+                  className={`text-left ${UI.surfaceCardInteractive} p-4 flex flex-col justify-between gap-3`}
+                >
+                  <div>
+                    <Layers className="h-4 w-4 text-blue-700" aria-hidden="true" />
+                    <h3 className="mt-2.5 text-sm font-bold text-navy-900">{ind.name}</h3>
+                    <p className="mt-1 text-xs text-[var(--color-ink-secondary)] line-clamp-2">{ind.summary}</p>
+                  </div>
+                  <span className="text-xs font-semibold text-blue-700">Sector Guide →</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3. PROOF / DEMONSTRATION SHOWCASES */}
+      <section className={`${SPACING.sectionYLg} bg-[var(--color-surface)] border-y border-[var(--color-border)]`}>
         <div className={SPACING.container}>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end mb-10">
             <div>
@@ -260,7 +326,7 @@ export function HomePage({
                 {t(locale, 'section.proof')}
               </h2>
               <p className={`mt-2 ${TYPOGRAPHY.scale.leadLight}`}>
-                Selected software, web, and network implementations published with explicit client permission.
+                Internal demonstration architectures, concept prototypes, and authorized client engagements.
               </p>
             </div>
             <button
@@ -268,7 +334,7 @@ export function HomePage({
               onClick={() => navigate('/portfolio')}
               className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
             >
-              Full Portfolio <ArrowRight className="h-4 w-4" />
+              View Our Work <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -295,7 +361,9 @@ export function HomePage({
 
                 <div className="flex flex-1 flex-col p-6">
                   <div className={TYPOGRAPHY.scale.meta}>
-                    <span>{project.category.replace(/-/g, ' ')}</span>
+                    <span>{formatProjectTypeLabel(project.projectType)}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span className="capitalize">{project.category.replace(/-/g, ' ')}</span>
                     <span aria-hidden="true"> · </span>
                     <span className="font-mono tabular-nums">{project.referenceNumber}</span>
                   </div>
@@ -313,7 +381,7 @@ export function HomePage({
                   </p>
                   {project.results && (
                     <p className="mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-emerald-800">
-                      Outcome: {pickText(project.results, locale)}
+                      Scope Highlight: {pickText(project.results, locale)}
                     </p>
                   )}
                 </div>
@@ -324,21 +392,21 @@ export function HomePage({
       </section>
 
       {/* 4. WHY CHOOSE AFRINOVERA + 8-STEP PROCESS */}
-      <section className={`${SPACING.sectionYLg} bg-[var(--color-surface)]`}>
+      <section className={`${SPACING.sectionYLg} bg-[var(--color-surface-muted)]`}>
         <div className={`${SPACING.container} grid gap-10 lg:gap-12 lg:grid-cols-12 items-start`}>
           <div className="lg:col-span-5 space-y-5">
             <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>
               Built for Reliability, Security, and Long-Term Ownership
             </h2>
             <p className={TYPOGRAPHY.scale.body}>
-              AFRINOVERA Technologies unifies software development, authorized security assessments, hardware care, and infrastructure engineering under a single transparent Client Portal.
+              AFRINOVERA Technologies unifies software engineering, owner-authorized security reviews, hardware care, and IT infrastructure under one transparent Client Portal.
             </p>
             <ul className="space-y-3 pt-2">
               {[
-                'Centralized Client Portal with 9-stage milestone tracking',
-                'Owner-authorized cybersecurity reviews and backup planning',
+                'Centralized Client Portal (/client) with multi-stage milestone tracking',
+                'Owner-authorized cybersecurity assessments and backup planning',
                 'Itemized multi-currency quotations (USD, ETB, EUR)',
-                'Dedicated support ticketing and ongoing maintenance plans',
+                'Dedicated support ticketing, document access, and ongoing maintenance',
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2.5 text-sm text-slate-700">
                   <CheckCircle2 className="h-4 w-4 text-blue-700 shrink-0 mt-0.5" />
@@ -352,7 +420,7 @@ export function HomePage({
                 onClick={() => navigate('/process')}
                 className={UI.btnLink}
               >
-                Explore Our Delivery Process <ArrowRight className="h-4 w-4" />
+                Explore Our 8-Step Delivery Process <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -361,7 +429,7 @@ export function HomePage({
             {PROCESS_STEPS.map((step, index) => (
               <div
                 key={step}
-                className={`flex items-center gap-3.5 ${UI.surfaceCardMuted} px-4 py-3.5`}
+                className={`flex items-center gap-3.5 ${UI.surfaceCard} px-4 py-3.5`}
               >
                 <span className={TYPOGRAPHY.scale.monoIndex}>
                   0{index + 1}.
@@ -373,8 +441,8 @@ export function HomePage({
         </div>
       </section>
 
-      {/* 5. LATEST TECHNOLOGY INSIGHTS */}
-      <section className={`${SPACING.sectionYLg} bg-[var(--color-surface-muted)] border-t border-[var(--color-border)]`}>
+      {/* 5. LATEST RESOURCES & KNOWLEDGE CENTER */}
+      <section className={`${SPACING.sectionYLg} bg-[var(--color-surface)] border-t border-[var(--color-border)]`}>
         <div className={SPACING.container}>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end mb-10">
             <div>
@@ -387,10 +455,10 @@ export function HomePage({
             </div>
             <button
               type="button"
-              onClick={() => navigate('/insights')}
+              onClick={() => navigate('/resources')}
               className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
             >
-              Read All Articles <ArrowRight className="h-4 w-4" />
+              Visit Knowledge Center <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -421,7 +489,7 @@ export function HomePage({
                   <h3 className="mt-2.5 text-lg font-bold text-navy-900 leading-snug">
                     <button
                       type="button"
-                      onClick={() => navigate(`/insights/${post.slug}`)}
+                      onClick={() => navigate(`/resources/${post.slug}`)}
                       className="text-left hover:text-blue-700 transition-colors"
                     >
                       {pickText(post.title, locale)}

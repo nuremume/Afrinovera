@@ -1,7 +1,14 @@
-import type { BlogPostItem, Locale, ProjectItem, ServiceItem } from '../types';
+import type {
+  BlogPostItem,
+  FaqItem,
+  IndustryItem,
+  Locale,
+  ProjectItem,
+  ServiceItem,
+} from '../types';
 import { pickText } from '../i18n/translations';
 
-export type SearchResultKind = 'service' | 'portfolio' | 'insight';
+export type SearchResultKind = 'service' | 'industry' | 'portfolio' | 'insight' | 'company';
 
 export interface SearchResultItem {
   id: string;
@@ -18,13 +25,54 @@ function allLocalizedStrings(text?: { en?: string; om?: string; am?: string } | 
   return [text.en, text.om, text.am].filter(Boolean).join(' ');
 }
 
+const STATIC_DIRECTORY_ITEMS: SearchResultItem[] = [
+  {
+    id: 'page-company',
+    kind: 'company',
+    title: 'About AFRINOVERA Technologies',
+    subtitle: 'Company overview, vision, mission, eight core values, governance, and downloadable profile.',
+    meta: 'Company',
+    href: '/company',
+    searchableText: 'about company overview vision mission values governance history corporate responsibility profile',
+  },
+  {
+    id: 'page-business',
+    kind: 'company',
+    title: 'Business Solutions & Partnerships',
+    subtitle: 'Enterprise collaboration, partnership opportunities, and corporate consultation.',
+    meta: 'Business',
+    href: '/business',
+    searchableText: 'business solutions enterprise partnership collaboration become partner',
+  },
+  {
+    id: 'page-careers',
+    kind: 'company',
+    title: 'Careers & Internships',
+    subtitle: 'Open engineering, infrastructure, and internship opportunities at AFRINOVERA.',
+    meta: 'Careers',
+    href: '/careers',
+    searchableText: 'careers jobs internships recruitment open vacancies apply',
+  },
+  {
+    id: 'page-privacy',
+    kind: 'company',
+    title: 'Privacy Policy, Terms & Data Requests',
+    subtitle: 'Data processing disclosures, terms of service, and privacy request submission.',
+    meta: 'Legal & Privacy',
+    href: '/privacy-policy',
+    searchableText: 'privacy policy terms service data protection retention request deletion',
+  },
+];
+
 export function buildPlatformSearchIndex(params: {
   locale: Locale;
   services: ServiceItem[];
+  industries?: IndustryItem[];
   projects: ProjectItem[];
   posts: BlogPostItem[];
+  faqs?: FaqItem[];
 }): SearchResultItem[] {
-  const { locale, services, projects, posts } = params;
+  const { locale, services, industries = [], projects, posts, faqs = [] } = params;
 
   const serviceItems: SearchResultItem[] = services.map((svc) => {
     const title = pickText(svc.title, locale);
@@ -40,17 +88,33 @@ export function buildPlatformSearchIndex(params: {
     };
   });
 
+  const industryItems: SearchResultItem[] = industries.map((ind) => ({
+    id: `ind-${ind.id}`,
+    kind: 'industry',
+    title: ind.name,
+    subtitle: ind.summary,
+    meta: 'Industry',
+    href: `/industries/${ind.slug}`,
+    searchableText: `${ind.name} ${ind.summary} ${ind.challenges.join(' ')}`.toLowerCase(),
+  }));
+
   const portfolioItems: SearchResultItem[] = projects
     .filter((p) => p.isPublicPortfolio && p.clientDisplayConsent)
     .map((prj) => {
       const title = pickText(prj.title, locale);
       const description = pickText(prj.summary, locale);
+      const badgeLabel =
+        prj.projectType === 'DEMONSTRATION'
+          ? 'Demonstration'
+          : prj.projectType === 'CONCEPT'
+          ? 'Concept'
+          : 'Portfolio';
       return {
         id: `prj-${prj.id}`,
         kind: 'portfolio',
         title,
         subtitle: description,
-        meta: `Portfolio · ${prj.category.replace(/-/g, ' ')}`,
+        meta: `${badgeLabel} · ${prj.category.replace(/-/g, ' ')}`,
         href: `/portfolio?project=${encodeURIComponent(prj.slug)}`,
         searchableText: `${allLocalizedStrings(prj.summary)} ${allLocalizedStrings(prj.objectives)} ${allLocalizedStrings(prj.results)} ${allLocalizedStrings(prj.title)} ${prj.technologies.join(' ')}`.toLowerCase(),
       };
@@ -64,13 +128,23 @@ export function buildPlatformSearchIndex(params: {
       kind: 'insight',
       title,
       subtitle: excerpt,
-      meta: `Insight · ${pickText(post.categoryName, locale)}`,
-      href: `/insights/${post.slug}`,
+      meta: `Resource · ${pickText(post.categoryName, locale)}`,
+      href: `/resources/${post.slug}`,
       searchableText: `${allLocalizedStrings(post.title)} ${allLocalizedStrings(post.excerpt)} ${post.tags.join(' ')}`.toLowerCase(),
     };
   });
 
-  return [...serviceItems, ...portfolioItems, ...insightItems];
+  const faqItems: SearchResultItem[] = faqs.map((faq) => ({
+    id: `faq-${faq.id}`,
+    kind: 'insight',
+    title: pickText(faq.question, locale),
+    subtitle: pickText(faq.answer, locale),
+    meta: `FAQ · ${faq.category}`,
+    href: `/resources#faqs`,
+    searchableText: `${allLocalizedStrings(faq.question)} ${allLocalizedStrings(faq.answer)} ${faq.category}`.toLowerCase(),
+  }));
+
+  return [...serviceItems, ...industryItems, ...portfolioItems, ...insightItems, ...faqItems, ...STATIC_DIRECTORY_ITEMS];
 }
 
 export function searchPlatformIndex(

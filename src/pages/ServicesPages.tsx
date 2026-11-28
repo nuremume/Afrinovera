@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Layers,
   ShieldAlert,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -12,6 +13,7 @@ import type { Locale, ServiceItem } from '../types';
 import { pickList, pickText } from '../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Button, Card, EmptyState, PageHeroBanner, SkeletonGrid } from '../components/ui';
+import { SeoHead } from '../lib/seo';
 
 export function ServicesOverviewPage({
   locale,
@@ -26,6 +28,11 @@ export function ServicesOverviewPage({
 
   return (
     <div className={UI.pageShell}>
+      <SeoHead
+        title="Technology Services & Digital Solutions"
+        description="Explore AFRINOVERA Technologies' six core service disciplines: Web Development, Software Solutions, Cybersecurity, Computer Repair, IT Infrastructure, and Consulting."
+        path="/services"
+      />
       <PageHeroBanner
         eyebrow="Technology Services & Digital Solutions"
         title="Our Services"
@@ -71,7 +78,7 @@ export function ServicesOverviewPage({
                   <button
                     type="button"
                     onClick={() => navigate(`/quote?service=${svc.slug}`)}
-                    className="min-h-[40px] px-2 text-xs font-semibold text-[var(--color-ink-secondary)] hover:text-navy-900"
+                    className="min-h-[40px] px-2 text-xs font-semibold text-[var(--color-ink-secondary)] hover:text-navy-900 whitespace-nowrap shrink-0"
                   >
                     Get Quote
                   </button>
@@ -124,10 +131,33 @@ export function ServiceDetailPage({
 
   const problems = pickList(service.problemsAddressed, locale);
   const solutions = pickList(service.solutionsOffered, locale);
+  const useCases = service.typicalUseCases ? pickList(service.typicalUseCases, locale) : [];
   const benefits = pickList(service.benefits, locale);
+  const relatedServices = (service.relatedSlugs || [])
+    .map((relSlug) => services.find((s) => s.slug === relSlug))
+    .filter((s): s is ServiceItem => Boolean(s));
+
+  const titleText = pickText(service.title, locale);
+  const overviewText = pickText(service.overview, locale);
 
   return (
     <div>
+      <SeoHead
+        title={titleText}
+        description={overviewText}
+        path={`/services/${service.slug}`}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          name: titleText,
+          description: overviewText,
+          provider: {
+            '@type': 'Organization',
+            name: 'AFRINOVERA Technologies',
+          },
+        }}
+      />
+
       <section className={`${UI.darkBanner} ${SPACING.sectionY}`}>
         <div className={SPACING.container}>
           <button
@@ -139,12 +169,8 @@ export function ServiceDetailPage({
           </button>
 
           <div className="max-w-3xl space-y-5">
-            <h1 className={TYPOGRAPHY.scale.pageTitle}>
-              {pickText(service.title, locale)}
-            </h1>
-            <p className={TYPOGRAPHY.scale.leadDark}>
-              {pickText(service.overview, locale)}
-            </p>
+            <h1 className={TYPOGRAPHY.scale.pageTitle}>{titleText}</h1>
+            <p className={TYPOGRAPHY.scale.leadDark}>{overviewText}</p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 pt-2">
               <Button onClick={() => navigate(`/quote?service=${service.slug}`)}>
                 Request a Quotation <ArrowRight className="h-4 w-4" />
@@ -173,7 +199,7 @@ export function ServiceDetailPage({
           <Card padding="lg">
             <div className="flex items-center gap-2 text-lg font-bold text-navy-900">
               <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
-              <span>Problems Addressed</span>
+              <h2>Problems Addressed</h2>
             </div>
             <ul className="mt-5 space-y-3.5">
               {problems.map((p) => (
@@ -187,7 +213,7 @@ export function ServiceDetailPage({
           <Card padding="lg">
             <div className="flex items-center gap-2 text-lg font-bold text-navy-900">
               <CheckCircle2 className="h-5 w-5 text-blue-700 shrink-0" />
-              <span>Solutions Offered</span>
+              <h2>Solutions Offered</h2>
             </div>
             <ul className="mt-5 space-y-3.5">
               {solutions.map((s) => (
@@ -200,6 +226,25 @@ export function ServiceDetailPage({
           </Card>
         </div>
       </section>
+
+      {useCases.length > 0 && (
+        <section className={`${SPACING.sectionY} bg-[var(--color-surface)] border-b border-[var(--color-border)]`}>
+          <div className={SPACING.container}>
+            <div className="flex items-center gap-2">
+              <Layers className="h-5 w-5 text-blue-700" aria-hidden="true" />
+              <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>Typical Use Cases</h2>
+            </div>
+            <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {useCases.map((uc, idx) => (
+                <Card key={uc} variant="muted" padding="md">
+                  <span className={TYPOGRAPHY.scale.monoIndex}>Use Case 0{idx + 1}</span>
+                  <p className="mt-2 text-sm leading-relaxed font-medium text-navy-900">{uc}</p>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className={`${SPACING.sectionY} bg-[var(--color-surface)]`}>
         <div className={SPACING.container}>
@@ -262,6 +307,27 @@ export function ServiceDetailPage({
                   </Card>
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {relatedServices.length > 0 && (
+        <section className={`${SPACING.sectionY} bg-[var(--color-surface-muted)] border-t border-[var(--color-border)]`}>
+          <div className={SPACING.container}>
+            <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>Related Services</h2>
+            <div className="mt-7 grid gap-6 md:grid-cols-2">
+              {relatedServices.map((rel) => (
+                <Card key={rel.id} variant="interactive" padding="md" className="flex flex-col justify-between gap-4">
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-navy-900">{pickText(rel.title, locale)}</h3>
+                    <p className={`mt-2 ${TYPOGRAPHY.scale.body}`}>{pickText(rel.summary, locale)}</p>
+                  </div>
+                  <Button variant="link" onClick={() => navigate(`/services/${rel.slug}`)}>
+                    Explore {pickText(rel.title, locale)} <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Card>
+              ))}
             </div>
           </div>
         </section>

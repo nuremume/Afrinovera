@@ -4,6 +4,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompanySettings, Locale, ServiceItem } from '../types';
 import { pickText } from '../i18n/translations';
 import { apiRequest } from '../lib/api';
+import { COMMON_TIMEZONES, COUNTRIES } from '../lib/countries';
+import { SeoHead } from '../lib/seo';
 import { useAuth } from '../context/AuthContext';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Alert, Button, Card, FormField, PageHeroBanner, SelectField, TextArea, TextInput } from '../components/ui';
@@ -22,6 +24,8 @@ export function QuotePage({
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [country, setCountry] = useState(user?.country || 'Ethiopia');
+  const [dialCode, setDialCode] = useState('+251');
   const [phone, setPhone] = useState(user?.phone || '');
   const [organizationName, setOrganizationName] = useState(user?.organizationName || '');
   const [serviceSlug, setServiceSlug] = useState(
@@ -29,9 +33,11 @@ export function QuotePage({
   );
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [additionalRequirements, setAdditionalRequirements] = useState('');
   const [estimatedBudget, setEstimatedBudget] = useState('');
   const [desiredCompletionDate, setDesiredCompletionDate] = useState('');
   const [securityAuth, setSecurityAuth] = useState(false);
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [attachmentNames, setAttachmentNames] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,28 +58,39 @@ export function QuotePage({
     setFullName((prev) => prev || user.fullName || '');
     setEmail((prev) => prev || user.email || '');
     setPhone((prev) => prev || user.phone || '');
+    setCountry((prev) => prev || user.country || 'Ethiopia');
     setOrganizationName((prev) => prev || user.organizationName || '');
   }, [user]);
+
+  function handleCountryChange(nextCountry: string) {
+    setCountry(nextCountry);
+    const match = COUNTRIES.find((c) => c.name === nextCountry);
+    if (match) setDialCode(match.dialCode);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      const res = await apiRequest<{ referenceNumber: string }>('/api/public/quote-requests', {
+      const normalizedPhone = phone.trim().startsWith('+') ? phone.trim() : `${dialCode} ${phone.trim()}`;
+      const res = await apiRequest<{ referenceNumber: string }>('/api/v1/quote-requests', {
         method: 'POST',
         token,
         body: JSON.stringify({
           fullName,
           email,
-          phone,
+          phone: normalizedPhone,
+          country,
           organizationName: organizationName || undefined,
           serviceSlug,
           title,
           description,
+          additionalRequirements: additionalRequirements.trim() || undefined,
           estimatedBudget: estimatedBudget || undefined,
           desiredCompletionDate: desiredCompletionDate || undefined,
           securityAuthorizationConfirmed: securityAuth,
+          consentAccepted,
           attachmentNames,
         }),
       });
@@ -88,6 +105,11 @@ export function QuotePage({
   if (refNumber) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center space-y-5">
+        <SeoHead
+          title="Quotation Request Received"
+          description="Your AFRINOVERA Technologies quotation request has been logged."
+          path="/quote"
+        />
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
         <h1 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>Quotation Request Received</h1>
         <p className={TYPOGRAPHY.scale.body}>
@@ -98,14 +120,16 @@ export function QuotePage({
           <p className={`mt-1 ${TYPOGRAPHY.scale.monoMetric} text-2xl text-blue-700`}>{refNumber}</p>
         </div>
         <div className="pt-4 flex flex-col sm:flex-row flex-wrap justify-center gap-3">
-          <Button onClick={() => navigate('/portal')}>Track in Client Portal</Button>
+          <Button onClick={() => navigate('/client')}>Track in Client Portal</Button>
           <Button
             variant="secondaryLight"
             onClick={() => {
               setRefNumber(null);
               setTitle('');
               setDescription('');
+              setAdditionalRequirements('');
               setSecurityAuth(false);
+              setConsentAccepted(false);
               setAttachmentNames([]);
             }}
           >
@@ -118,6 +142,11 @@ export function QuotePage({
 
   return (
     <div className={`${UI.pageShell} ${SPACING.pagePadY}`}>
+      <SeoHead
+        title="Request a Quotation"
+        description="Submit project scope details to receive an itemized multi-currency quotation from AFRINOVERA Technologies."
+        path="/quote"
+      />
       <div className={`${SPACING.container} grid gap-8 lg:gap-10 lg:grid-cols-12`}>
         <Card className="lg:col-span-8 p-5 sm:p-8 lg:p-10">
           <h1 className="font-display text-[clamp(1.75rem,3.5vw,2.25rem)] font-bold text-navy-900 tracking-tight">
@@ -141,17 +170,32 @@ export function QuotePage({
                   <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 )}
               </FormField>
-              <FormField label="Phone Number" required>
+              <FormField label="Country" required>
                 {(id) => (
-                  <TextInput id={id} required value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  <SelectField id={id} value={country} onChange={(e) => handleCountryChange(e.target.value)}>
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.name}>{c.name}</option>
+                    ))}
+                  </SelectField>
                 )}
               </FormField>
-              <FormField label="Organization (Optional)">
+              <FormField label={`Phone Number (${dialCode})`} required>
                 {(id) => (
-                  <TextInput id={id} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} />
+                  <div className="flex gap-2">
+                    <span className="inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] px-3 font-mono text-xs font-semibold text-slate-700 shrink-0">
+                      {dialCode}
+                    </span>
+                    <TextInput id={id} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="911 000 000" />
+                  </div>
                 )}
               </FormField>
             </div>
+
+            <FormField label="Organization / Company (Optional)">
+              {(id) => (
+                <TextInput id={id} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} />
+              )}
+            </FormField>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="Required Service" required>
@@ -188,6 +232,18 @@ export function QuotePage({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe your goals, key features, and operational requirements..."
+                />
+              )}
+            </FormField>
+
+            <FormField label="Additional Requirements / Integrations (Optional)">
+              {(id) => (
+                <TextArea
+                  id={id}
+                  rows={3}
+                  value={additionalRequirements}
+                  onChange={(e) => setAdditionalRequirements(e.target.value)}
+                  placeholder="Mention compliance, multilingual needs, legacy migration, or hosting preferences..."
                 />
               )}
             </FormField>
@@ -255,6 +311,19 @@ export function QuotePage({
               )}
             </div>
 
+            <label className="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                required
+                checked={consentAccepted}
+                onChange={(e) => setConsentAccepted(e.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0"
+              />
+              <span>
+                I consent to AFRINOVERA Technologies processing my quotation details in accordance with the Privacy Policy.
+              </span>
+            </label>
+
             <Button type="submit" loading={submitting} className="w-full sm:w-auto px-7">
               Submit Quotation Request
             </Button>
@@ -279,9 +348,14 @@ export function QuotePage({
 export function ConsultationPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [country, setCountry] = useState('Ethiopia');
+  const [dialCode, setDialCode] = useState('+251');
   const [phone, setPhone] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
+  const [timezone, setTimezone] = useState(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Addis_Ababa'
+  );
   const [meetingMode, setMeetingMode] = useState<'ONLINE' | 'IN_PERSON' | 'PHONE'>('ONLINE');
   const [topic, setTopic] = useState('');
   const [notes, setNotes] = useState('');
@@ -289,20 +363,28 @@ export function ConsultationPage() {
   const [error, setError] = useState<string | null>(null);
   const [refNumber, setRefNumber] = useState<string | null>(null);
 
+  function handleCountryChange(nextCountry: string) {
+    setCountry(nextCountry);
+    const match = COUNTRIES.find((c) => c.name === nextCountry);
+    if (match) setDialCode(match.dialCode);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      const res = await apiRequest<{ referenceNumber: string }>('/api/public/consultations', {
+      const normalizedPhone = phone.trim().startsWith('+') ? phone.trim() : `${dialCode} ${phone.trim()}`;
+      const res = await apiRequest<{ referenceNumber: string }>('/api/v1/appointments', {
         method: 'POST',
         body: JSON.stringify({
           fullName,
           email,
-          phone,
+          phone: normalizedPhone,
+          country,
           organizationName: organizationName || undefined,
           preferredDate,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Addis_Ababa',
+          timezone,
           meetingMode,
           topic,
           notes: notes || undefined,
@@ -318,6 +400,11 @@ export function ConsultationPage() {
 
   return (
     <div className={`${UI.pageShell} ${SPACING.pagePadY}`}>
+      <SeoHead
+        title="Schedule a Consultation"
+        description="Book a technical discovery or consulting session with AFRINOVERA Technologies across global time zones."
+        path="/consultation"
+      />
       <div className="mx-auto max-w-2xl px-4">
         <Card padding="lg">
           {refNumber ? (
@@ -349,15 +436,46 @@ export function ConsultationPage() {
                 <FormField label="Email" required>
                   {(id) => <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
                 </FormField>
-                <FormField label="Phone" required>
-                  {(id) => <TextInput id={id} required value={phone} onChange={(e) => setPhone(e.target.value)} />}
+                <FormField label="Country" required>
+                  {(id) => (
+                    <SelectField id={id} value={country} onChange={(e) => handleCountryChange(e.target.value)}>
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.name}>{c.name}</option>
+                      ))}
+                    </SelectField>
+                  )}
                 </FormField>
+                <FormField label={`Phone (${dialCode})`} required>
+                  {(id) => (
+                    <div className="flex gap-2">
+                      <span className="inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] px-3 font-mono text-xs font-semibold text-slate-700 shrink-0">
+                        {dialCode}
+                      </span>
+                      <TextInput id={id} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="911 000 000" />
+                    </div>
+                  )}
+                </FormField>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Meeting Mode" required>
                   {(id) => (
                     <SelectField id={id} value={meetingMode} onChange={(e) => setMeetingMode(e.target.value as any)}>
                       <option value="ONLINE">Online Video Call</option>
                       <option value="PHONE">Phone Call</option>
                       <option value="IN_PERSON">In-Person Meeting</option>
+                    </SelectField>
+                  )}
+                </FormField>
+                <FormField label="Time Zone" required>
+                  {(id) => (
+                    <SelectField id={id} value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+                      {COMMON_TIMEZONES.includes(timezone) ? null : (
+                        <option value={timezone}>{timezone}</option>
+                      )}
+                      {COMMON_TIMEZONES.map((tz) => (
+                        <option key={tz} value={tz}>{tz}</option>
+                      ))}
                     </SelectField>
                   )}
                 </FormField>
@@ -408,35 +526,55 @@ export function ContactPage({
   locale: Locale;
   settings: CompanySettings | null;
 }) {
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [country, setCountry] = useState('Ethiopia');
+  const [dialCode, setDialCode] = useState('+251');
   const [phone, setPhone] = useState('');
   const [organizationName, setOrganizationName] = useState('');
+  const [inquiryCategory, setInquiryCategory] = useState('General Inquiry');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refNumber, setRefNumber] = useState<string | null>(null);
+
+  function handleCountryChange(nextCountry: string) {
+    setCountry(nextCountry);
+    const match = COUNTRIES.find((c) => c.name === nextCountry);
+    if (match) setDialCode(match.dialCode);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
-      const res = await apiRequest<{ referenceNumber: string }>('/api/public/inquiries', {
+      const formattedPhone = phone.trim()
+        ? phone.trim().startsWith('+')
+          ? phone.trim()
+          : `${dialCode} ${phone.trim()}`
+        : undefined;
+      const res = await apiRequest<{ referenceNumber: string }>('/api/v1/contact', {
         method: 'POST',
         body: JSON.stringify({
           fullName,
           email,
-          phone: phone || undefined,
+          phone: formattedPhone,
+          country,
           organizationName: organizationName || undefined,
+          inquiryCategory,
           subject,
           message,
+          consentAccepted,
         }),
       });
       setRefNumber(res.referenceNumber);
       setSubject('');
       setMessage('');
+      setConsentAccepted(false);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -446,6 +584,11 @@ export function ContactPage({
 
   return (
     <div className={UI.pageShell}>
+      <SeoHead
+        title="Contact AFRINOVERA Technologies"
+        description="Contact AFRINOVERA Technologies for technology inquiries, project quotations, partnerships, and client support."
+        path="/contact"
+      />
       <PageHeroBanner
         eyebrow="Get in Touch"
         title="Contact AFRINOVERA"
@@ -459,10 +602,18 @@ export function ContactPage({
             <div className="flex items-start gap-3 text-sm">
               <Mail className="h-5 w-5 text-blue-700 shrink-0 mt-0.5" />
               <div className="min-w-0">
-                <p className="font-semibold text-navy-900">Email</p>
-                <p className="text-[var(--color-ink-secondary)] break-all">{settings?.primaryEmail || 'info@afrinovera.com'}</p>
+                <p className="font-semibold text-navy-900">Email Channels</p>
+                <p className="text-[var(--color-ink-secondary)] break-all">
+                  General: {settings?.primaryEmail || 'info@afrinovera.com'}
+                </p>
+                <p className={`mt-0.5 ${TYPOGRAPHY.scale.meta} break-all`}>
+                  Quotes: {settings?.quotesEmail || 'quotes@afrinovera.com'}
+                </p>
                 <p className={`mt-0.5 ${TYPOGRAPHY.scale.meta} break-all`}>
                   Support: {settings?.supportEmail || 'support@afrinovera.com'}
+                </p>
+                <p className={`mt-0.5 ${TYPOGRAPHY.scale.meta} break-all`}>
+                  Privacy: {settings?.privacyEmail || 'privacy@afrinovera.com'}
                 </p>
               </div>
             </div>
@@ -495,6 +646,14 @@ export function ContactPage({
                 </p>
               </div>
             </div>
+            <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-4 text-xs font-semibold text-blue-700">
+              <button type="button" onClick={() => navigate('/resources#faqs')} className="hover:underline">
+                View FAQs
+              </button>
+              <button type="button" onClick={() => navigate('/privacy-requests')} className="hover:underline">
+                Data Privacy Request
+              </button>
+            </div>
           </Card>
         </div>
 
@@ -521,11 +680,32 @@ export function ContactPage({
                 <FormField label="Email" required>
                   {(id) => <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
                 </FormField>
-                <FormField label="Phone">
-                  {(id) => <TextInput id={id} value={phone} onChange={(e) => setPhone(e.target.value)} />}
+                <FormField label="Country" required>
+                  {(id) => (
+                    <SelectField id={id} value={country} onChange={(e) => handleCountryChange(e.target.value)}>
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.name}>{c.name}</option>
+                      ))}
+                    </SelectField>
+                  )}
+                </FormField>
+                <FormField label={`Phone (${dialCode})`}>
+                  {(id) => <TextInput id={id} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="911 000 000" />}
                 </FormField>
                 <FormField label="Organization">
                   {(id) => <TextInput id={id} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} />}
+                </FormField>
+                <FormField label="Inquiry Category" required>
+                  {(id) => (
+                    <SelectField id={id} value={inquiryCategory} onChange={(e) => setInquiryCategory(e.target.value)}>
+                      <option value="General Inquiry">General Inquiry</option>
+                      <option value="Business Inquiry">Business Inquiry</option>
+                      <option value="Service Inquiry">Service Inquiry</option>
+                      <option value="Partnership">Partnership</option>
+                      <option value="Support">Client Support</option>
+                      <option value="Security Inquiry">Security Inquiry</option>
+                    </SelectField>
+                  )}
                 </FormField>
               </div>
               <FormField label="Subject" required>
@@ -534,6 +714,20 @@ export function ContactPage({
               <FormField label="Message" required>
                 {(id) => <TextArea id={id} required minLength={10} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} />}
               </FormField>
+
+              <label className="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  required
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0"
+                />
+                <span>
+                  I consent to AFRINOVERA Technologies processing my inquiry in accordance with the Privacy Policy.
+                </span>
+              </label>
+
               <Button type="submit" loading={submitting} className="w-full sm:w-auto px-7">
                 Send Message
               </Button>

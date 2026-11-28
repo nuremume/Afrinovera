@@ -1,6 +1,6 @@
 import { Globe } from 'lucide-react';
 import type { CompanySettings, Locale } from '../types';
-import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
+import { SPACING, TYPOGRAPHY } from '../DesignSystem';
 import { useNavigate } from 'react-router-dom';
 
 export function Footer({
@@ -26,8 +26,8 @@ export function Footer({
               referrerPolicy="no-referrer"
             />
             <p className="text-sm leading-relaxed text-slate-400">
-              Delivering innovative, reliable, and practical digital solutions to individuals,
-              businesses, and organizations.
+              {settings?.brandStatement ||
+                'Building intelligent solutions. Creating global opportunities. Shaping the future through technology.'}
             </p>
             <p className={TYPOGRAPHY.scale.eyebrowDark}>
               {settings?.tagline || 'Innovation Beyond Boundaries.'}
@@ -36,73 +36,43 @@ export function Footer({
 
           <div>
             <h4 className="text-sm font-semibold text-white mb-4">Core Services</h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>
-                <button type="button" onClick={() => navigate('/services/web-development-design')} className="hover:text-white transition-colors text-left py-0.5">
-                  Web Development & Design
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/services/software-solutions')} className="hover:text-white transition-colors text-left py-0.5">
-                  Software Solutions
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/services/cybersecurity-solutions')} className="hover:text-white transition-colors text-left py-0.5">
-                  Cybersecurity Solutions
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/services/computer-system-repair')} className="hover:text-white transition-colors text-left py-0.5">
-                  Computer & System Repair
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/services/it-infrastructure-networking')} className="hover:text-white transition-colors text-left py-0.5">
-                  IT Infrastructure & Networking
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/services/technology-consulting-support')} className="hover:text-white transition-colors text-left py-0.5">
-                  Technology Consulting & Support
-                </button>
-              </li>
+            <ul className="space-y-2 text-sm text-slate-400">
+              {[
+                { label: 'Web Development & Design', href: '/services/web-development-design' },
+                { label: 'Software Solutions', href: '/services/software-solutions' },
+                { label: 'Cybersecurity Solutions', href: '/services/cybersecurity-solutions' },
+                { label: 'Computer & System Repair', href: '/services/computer-system-repair' },
+                { label: 'IT Infrastructure & Networking', href: '/services/it-infrastructure-networking' },
+                { label: 'Technology Consulting & Support', href: '/services/technology-consulting-support' },
+              ].map((item) => (
+                <li key={item.href}>
+                  <button type="button" onClick={() => navigate(item.href)} className="hover:text-white transition-colors text-left py-0.5">
+                    {item.label}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold text-white mb-4">Company & Portals</h4>
-            <ul className="space-y-2.5 text-sm text-slate-400">
-              <li>
-                <button type="button" onClick={() => navigate('/about')} className="hover:text-white transition-colors text-left py-0.5">
-                  About Us
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/portfolio')} className="hover:text-white transition-colors text-left py-0.5">
-                  Project Portfolio
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/process')} className="hover:text-white transition-colors text-left py-0.5">
-                  Our 8-Step Process
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/insights')} className="hover:text-white transition-colors text-left py-0.5">
-                  Technology Insights
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/portal')} className="hover:text-white transition-colors text-left py-0.5">
-                  Client Portal
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/admin')} className="hover:text-white transition-colors text-left py-0.5">
-                  Administration Console
-                </button>
-              </li>
+            <h4 className="text-sm font-semibold text-white mb-4">Company, Work & Portals</h4>
+            <ul className="space-y-2 text-sm text-slate-400">
+              {[
+                { label: 'Company Overview & Values', href: '/company' },
+                { label: 'Industries We Serve', href: '/industries' },
+                { label: 'Our Work & Demonstrations', href: '/portfolio' },
+                { label: 'Resources & Knowledge Center', href: '/resources' },
+                { label: 'Business & Partnerships', href: '/partnerships' },
+                { label: 'Careers & Internships', href: '/careers' },
+                { label: 'Client Portal (/client)', href: '/client' },
+                { label: 'Administration Console', href: '/admin' },
+              ].map((item) => (
+                <li key={item.href}>
+                  <button type="button" onClick={() => navigate(item.href)} className="hover:text-white transition-colors text-left py-0.5">
+                    {item.label}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -145,9 +115,7 @@ export function Footer({
                     type="button"
                     onClick={() => onLocaleChange(item.code)}
                     className={`min-h-[34px] min-w-[36px] rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      locale === item.code
-                        ? 'bg-blue-700 text-white'
-                        : 'text-slate-300 hover:text-white'
+                      locale === item.code ? 'bg-blue-700 text-white' : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     {item.label}
@@ -158,14 +126,23 @@ export function Footer({
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-navy-800 pt-8 text-xs text-slate-500 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} AFRINOVERA Technologies. All rights reserved.</p>
-          <div className="flex flex-wrap gap-6">
-            <button type="button" onClick={() => navigate('/consultation')} className="py-1 hover:text-slate-300">
-              Request Consultation
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-navy-800 pt-8 text-xs text-slate-400 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <p>© {new Date().getFullYear()} AFRINOVERA Technologies. All rights reserved.</p>
+            {settings?.footerNotice && <p className="text-slate-500">{settings.footerNotice}</p>}
+          </div>
+          <div className="flex flex-wrap gap-5">
+            <button type="button" onClick={() => navigate('/privacy-policy')} className="py-1 hover:text-slate-200">
+              Privacy Policy
             </button>
-            <button type="button" onClick={() => navigate('/contact')} className="py-1 hover:text-slate-300">
-              Contact Us
+            <button type="button" onClick={() => navigate('/terms-of-service')} className="py-1 hover:text-slate-200">
+              Terms of Service
+            </button>
+            <button type="button" onClick={() => navigate('/privacy-requests')} className="py-1 hover:text-slate-200">
+              Privacy Requests
+            </button>
+            <button type="button" onClick={() => navigate('/consultation')} className="py-1 hover:text-slate-200">
+              Book Consultation
             </button>
           </div>
         </div>

@@ -5,8 +5,11 @@ export interface AuthUser {
   email: string;
   fullName: string;
   phone?: string;
+  country?: string;
   organizationName?: string;
   roles: string[];
+  emailVerified?: boolean;
+  mfaEnabled?: boolean;
 }
 
 interface AuthContextValue {

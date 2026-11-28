@@ -78,7 +78,7 @@ export function verifySessionToken(token: string): SessionPayload | null {
 }
 
 export function generateReferenceNumber(
-  prefix: 'INQ' | 'CON' | 'REQ' | 'QT' | 'PRJ' | 'TKT'
+  prefix: 'INQ' | 'CON' | 'REQ' | 'QT' | 'PRJ' | 'TKT' | 'APP' | 'PTR' | 'DSR'
 ): string {
   const year = new Date().getFullYear();
   const code = crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -87,6 +87,10 @@ export function generateReferenceNumber(
 
 export function generateEntityId(prefix: string): string {
   return `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+}
+
+export function generateRandomToken(bytes = 24): string {
+  return crypto.randomBytes(bytes).toString('hex');
 }
 
 // Sliding-window in-memory rate limiter with periodic pruning
@@ -141,10 +145,10 @@ export function requirePermission(...required: string[]) {
     if (!req.auth) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    if (req.auth.roles.includes('SUPER_ADMIN')) {
+    if (req.auth.roles.includes('SUPER_ADMIN') || req.auth.permissions.includes('*')) {
       return next();
     }
-    const allowed = required.every((perm) => req.auth!.permissions.includes(perm));
+    const allowed = required.some((perm) => req.auth!.permissions.includes(perm));
     if (!allowed) {
       return res.status(403).json({ error: 'Insufficient permissions' });
     }

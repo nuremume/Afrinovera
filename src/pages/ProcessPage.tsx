@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Button, Card, PageHeroBanner } from '../components/ui';
+import { SeoHead } from '../lib/seo';
 
 const EIGHT_STEPS = [
   {
@@ -59,6 +60,11 @@ export function ProcessPage() {
 
   return (
     <div className={UI.pageShell}>
+      <SeoHead
+        title="8-Step Engineering Delivery Process"
+        description="How AFRINOVERA Technologies delivers web, software, cybersecurity, and IT infrastructure engagements from consultation through ongoing support."
+        path="/process"
+      />
       <PageHeroBanner
         eyebrow="How We Deliver"
         title="Our 8-Step Delivery Process"

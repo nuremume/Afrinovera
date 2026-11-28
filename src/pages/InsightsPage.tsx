@@ -1,24 +1,28 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, HelpCircle, Search } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { BlogPostItem, Locale } from '../types';
+import type { BlogPostItem, FaqItem, Locale } from '../types';
 import { pickText } from '../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
-import { Button, EmptyState, PageHeroBanner, SkeletonGrid } from '../components/ui';
+import { Button, Card, EmptyState, PageHeroBanner, SkeletonGrid } from '../components/ui';
+import { SeoHead } from '../lib/seo';
 
 export function InsightsPage({
   locale,
   posts,
+  faqs = [],
   loading = false,
 }: {
   locale: Locale;
   posts: BlogPostItem[];
+  faqs?: FaqItem[];
   loading?: boolean;
 }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
 
   const categories = useMemo(() => {
     const map = new Map<string, string>();
@@ -43,10 +47,15 @@ export function InsightsPage({
 
   return (
     <div className={UI.pageShell}>
+      <SeoHead
+        title="Resources, Guides & Knowledge Center"
+        description="Engineering guides, cybersecurity awareness, IT infrastructure notes, company news, and frequently asked questions from AFRINOVERA Technologies."
+        path="/resources"
+      />
       <PageHeroBanner
-        eyebrow="AFRINOVERA Insights"
-        title="Technology Insights & Tutorials"
-        description="Engineering tutorials, cybersecurity awareness, software architecture, and digital transformation guides."
+        eyebrow="Resources & Knowledge Center"
+        title="Technology Insights, Guides & FAQs"
+        description="Engineering tutorials, cybersecurity awareness, IT infrastructure practices, and answers to common client questions."
       >
         <div className="mt-8 max-w-xl relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" />
@@ -54,135 +63,179 @@ export function InsightsPage({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search articles, cybersecurity, software..."
-            aria-label="Search technology insights articles"
+            placeholder="Search articles, cybersecurity, infrastructure..."
+            aria-label="Search technology resources and articles"
             className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-navy-800 bg-navy-900 py-2.5 pl-11 pr-4 text-base sm:text-sm text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
           />
         </div>
       </PageHeroBanner>
 
-      <div className={`${SPACING.container} ${SPACING.contentPadY}`}>
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div className={UI.tabList} role="tablist" aria-label="Article categories">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedCategory === 'all' && !selectedTag}
-              onClick={() => {
-                setSelectedCategory('all');
-                setSelectedTag(null);
-              }}
-              className={`${UI.tabButtonBase} ${
-                selectedCategory === 'all' && !selectedTag ? UI.tabActive : UI.tabInactive
-              }`}
-            >
-              All Topics
-            </button>
-            {categories.map(([slug, label]) => (
+      <div className={`${SPACING.container} ${SPACING.contentPadY} space-y-16`}>
+        <div>
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <div className={UI.tabList} role="tablist" aria-label="Article categories">
               <button
-                key={slug}
                 type="button"
                 role="tab"
-                aria-selected={selectedCategory === slug}
-                onClick={() => setSelectedCategory(slug)}
+                aria-selected={selectedCategory === 'all' && !selectedTag}
+                onClick={() => {
+                  setSelectedCategory('all');
+                  setSelectedTag(null);
+                }}
                 className={`${UI.tabButtonBase} ${
-                  selectedCategory === slug ? UI.tabActive : UI.tabInactive
+                  selectedCategory === 'all' && !selectedTag ? UI.tabActive : UI.tabInactive
                 }`}
               >
-                {label}
+                All Topics
               </button>
-            ))}
+              {categories.map(([slug, label]) => (
+                <button
+                  key={slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedCategory === slug}
+                  onClick={() => setSelectedCategory(slug)}
+                  className={`${UI.tabButtonBase} ${
+                    selectedCategory === slug ? UI.tabActive : UI.tabInactive
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {selectedTag && (
+              <button
+                type="button"
+                onClick={() => setSelectedTag(null)}
+                className="min-h-[36px] text-xs font-semibold text-blue-700 hover:underline"
+              >
+                Clear tag filter: #{selectedTag}
+              </button>
+            )}
           </div>
 
-          {selectedTag && (
-            <button
-              type="button"
-              onClick={() => setSelectedTag(null)}
-              className="min-h-[36px] text-xs font-semibold text-blue-700 hover:underline"
-            >
-              Clear tag filter: #{selectedTag}
-            </button>
+          {loading && posts.length === 0 ? (
+            <SkeletonGrid count={3} heightClass="h-80" />
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              icon={<BookOpen className="h-10 w-10" />}
+              title="No Matching Articles"
+              description="Adjust your search terms or clear active topic filters."
+              action={
+                (search || selectedCategory !== 'all' || selectedTag) ? (
+                  <Button
+                    variant="secondaryLight"
+                    onClick={() => {
+                      setSearch('');
+                      setSelectedCategory('all');
+                      setSelectedTag(null);
+                    }}
+                  >
+                    Reset Filters
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className={`grid ${SPACING.gridGap} md:grid-cols-2 lg:grid-cols-3`}>
+              {filtered.map((post) => (
+                <article
+                  key={post.id}
+                  className={`flex flex-col overflow-hidden ${UI.surfaceCardInteractive}`}
+                >
+                  {post.coverImageUrl && (
+                    <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                      <img
+                        src={post.coverImageUrl}
+                        alt={pickText(post.title, locale)}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="flex flex-1 flex-col p-6">
+                    <div className={TYPOGRAPHY.scale.meta}>
+                      <span>{pickText(post.categoryName, locale)}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{post.readTime}</span>
+                    </div>
+
+                    <h2 className="mt-2.5 text-lg font-bold text-navy-900 leading-snug">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/resources/${post.slug}`)}
+                        className="text-left hover:text-blue-700 transition-colors"
+                      >
+                        {pickText(post.title, locale)}
+                      </button>
+                    </h2>
+
+                    <p className={`mt-2 flex-1 ${TYPOGRAPHY.scale.body}`}>
+                      {pickText(post.excerpt, locale)}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-4 text-xs">
+                      {post.tags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setSelectedTag(tag)}
+                          className="py-1 font-medium text-slate-500 hover:text-blue-700"
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
           )}
         </div>
 
-        {loading && posts.length === 0 ? (
-          <SkeletonGrid count={3} heightClass="h-80" />
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen className="h-10 w-10" />}
-            title="No Matching Articles"
-            description="Adjust your search terms or clear active topic filters."
-            action={
-              (search || selectedCategory !== 'all' || selectedTag) ? (
-                <Button
-                  variant="secondaryLight"
-                  onClick={() => {
-                    setSearch('');
-                    setSelectedCategory('all');
-                    setSelectedTag(null);
-                  }}
-                >
-                  Reset Filters
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <div className={`grid ${SPACING.gridGap} md:grid-cols-2 lg:grid-cols-3`}>
-            {filtered.map((post) => (
-              <article
-                key={post.id}
-                className={`flex flex-col overflow-hidden ${UI.surfaceCardInteractive}`}
-              >
-                {post.coverImageUrl && (
-                  <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
-                    <img
-                      src={post.coverImageUrl}
-                      alt={pickText(post.title, locale)}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                )}
-                <div className="flex flex-1 flex-col p-6">
-                  <div className={TYPOGRAPHY.scale.meta}>
-                    <span>{pickText(post.categoryName, locale)}</span>
-                    <span aria-hidden="true"> · </span>
-                    <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
-                    <span aria-hidden="true"> · </span>
-                    <span>{post.readTime}</span>
-                  </div>
-
-                  <h2 className="mt-2.5 text-lg font-bold text-navy-900 leading-snug">
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/insights/${post.slug}`)}
-                      className="text-left hover:text-blue-700 transition-colors"
-                    >
-                      {pickText(post.title, locale)}
-                    </button>
-                  </h2>
-
-                  <p className={`mt-2 flex-1 ${TYPOGRAPHY.scale.body}`}>
-                    {pickText(post.excerpt, locale)}
-                  </p>
-
-                  <div className="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-4 text-xs">
-                    {post.tags.map((tag) => (
+        {/* Knowledge Center FAQs */}
+        {faqs.length > 0 && (
+          <section id="faqs" className="border-t border-[var(--color-border)] pt-12">
+            <div className="max-w-3xl mx-auto">
+              <div className="flex items-center justify-center gap-2 text-navy-900">
+                <HelpCircle className="h-5 w-5 text-blue-700" />
+                <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-center`}>
+                  Frequently Asked Questions
+                </h2>
+              </div>
+              <div className="mt-8 space-y-3">
+                {faqs.map((faq) => {
+                  const isOpen = openFaqId === faq.id;
+                  return (
+                    <Card key={faq.id} padding="none" className="overflow-hidden">
                       <button
-                        key={tag}
                         type="button"
-                        onClick={() => setSelectedTag(tag)}
-                        className="py-1 font-medium text-slate-500 hover:text-blue-700"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                        className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-navy-900 hover:bg-[var(--color-surface-muted)]"
                       >
-                        #{tag}
+                        <span>{pickText(faq.question, locale)}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
                       </button>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                      {isOpen && (
+                        <div className="border-t border-slate-100 bg-[var(--color-surface-muted)] px-5 py-4 text-sm text-[var(--color-ink-secondary)] leading-relaxed">
+                          <p className={`${TYPOGRAPHY.scale.meta} mb-1.5 font-semibold`}>{faq.category}</p>
+                          <p>{pickText(faq.answer, locale)}</p>
+                        </div>
+                      )}
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
         )}
       </div>
     </div>
@@ -218,8 +271,8 @@ export function InsightDetailPage({
           title="Article Not Found"
           description="The requested article could not be found."
           action={
-            <Button variant="secondaryLight" onClick={() => navigate('/insights')}>
-              Back to Insights
+            <Button variant="secondaryLight" onClick={() => navigate('/resources')}>
+              Back to Resources
             </Button>
           }
         />
@@ -227,14 +280,33 @@ export function InsightDetailPage({
     );
   }
 
+  const titleText = pickText(post.title, locale);
+  const excerptText = pickText(post.excerpt, locale);
+  const relatedPosts = posts.filter((p) => p.id !== post.id).slice(0, 2);
+
   return (
     <article className={`${SPACING.containerProse} ${SPACING.contentPadY}`}>
+      <SeoHead
+        title={post.seoTitle || titleText}
+        description={post.seoDescription || excerptText}
+        path={`/resources/${post.slug}`}
+        type="article"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: titleText,
+          description: excerptText,
+          author: { '@type': 'Organization', name: post.authorName },
+          datePublished: post.publishedAt,
+        }}
+      />
+
       <Button
         variant="link"
-        onClick={() => navigate('/insights')}
+        onClick={() => navigate('/resources')}
         className="hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Technology Insights
+        <ArrowLeft className="h-4 w-4" /> Back to Knowledge Center
       </Button>
 
       <header className="mt-6 space-y-3 border-b border-[var(--color-border)] pb-6">
@@ -248,7 +320,7 @@ export function InsightDetailPage({
           <span>By {post.authorName}</span>
         </div>
         <h1 className={`${TYPOGRAPHY.scale.articleTitle} text-navy-900`}>
-          {pickText(post.title, locale)}
+          {titleText}
         </h1>
       </header>
 
@@ -256,7 +328,7 @@ export function InsightDetailPage({
         <div className={`mt-8 aspect-[16/9] overflow-hidden ${UI.surfaceCard} bg-slate-100`}>
           <img
             src={post.coverImageUrl}
-            alt={pickText(post.title, locale)}
+            alt={titleText}
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover"
           />
@@ -270,6 +342,29 @@ export function InsightDetailPage({
       <div className={`mt-10 border-t border-[var(--color-border)] pt-6 ${TYPOGRAPHY.scale.meta}`}>
         Topics: {post.tags.join(' · ')}
       </div>
+
+      {relatedPosts.length > 0 && (
+        <section className="mt-12 border-t border-[var(--color-border)] pt-8">
+          <h2 className="font-display text-lg font-bold text-navy-900">Related Articles</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {relatedPosts.map((rel) => (
+              <Card key={rel.id} variant="interactive" padding="md" className="flex flex-col justify-between gap-3">
+                <div>
+                  <p className={TYPOGRAPHY.scale.meta}>
+                    {pickText(rel.categoryName, locale)} · {rel.readTime}
+                  </p>
+                  <h3 className="mt-1 font-display text-sm font-bold text-navy-900">
+                    {pickText(rel.title, locale)}
+                  </h3>
+                </div>
+                <Button variant="link" onClick={() => navigate(`/resources/${rel.slug}`)}>
+                  Read Article <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
     </article>
   );
 }

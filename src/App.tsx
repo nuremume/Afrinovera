@@ -3,6 +3,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import type {
   BlogPostItem,
   CompanySettings,
+  FaqItem,
+  IndustryItem,
+  JobVacancyItem,
   Locale,
   ProjectItem,
   ServiceItem,
@@ -15,12 +18,15 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AdminConsoleGuard, ClientPortalGuard } from './routes/RouteGuards';
 import { HomePage } from './pages/HomePage';
+import { CompanyPages } from './pages/CompanyPages';
 import { ServiceDetailPage, ServicesOverviewPage } from './pages/ServicesPages';
+import { IndustriesDirectoryPage, IndustryDetailPage } from './pages/IndustriesPages';
 import { PortfolioPage } from './pages/PortfolioPage';
 import { ProcessPage } from './pages/ProcessPage';
 import { InsightDetailPage, InsightsPage } from './pages/InsightsPage';
-import { AboutPage } from './pages/AboutPage';
+import { BusinessSolutionsPage, CareersPage, PartnershipsPage } from './pages/BusinessCareersPages';
 import { ConsultationPage, ContactPage, QuotePage } from './pages/ContactQuotePages';
+import { PrivacyPolicyPage, PrivacyRequestsPage, TermsOfServicePage } from './pages/LegalPrivacyPages';
 import { AuthPage } from './pages/AuthPage';
 import { ClientPortalPage } from './pages/ClientPortalPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -28,16 +34,21 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 interface BootstrapPayload {
   settings: CompanySettings;
   services: ServiceItem[];
+  industries: IndustryItem[];
   featuredProjects: ProjectItem[];
   latestPosts: BlogPostItem[];
+  faqs: FaqItem[];
+  vacancies: JobVacancyItem[];
 }
 
 function PublicLayout({
   locale,
   onLocaleChange,
   services,
+  industries,
   projects,
   posts,
+  faqs,
   settings,
   hideFooter = false,
   children,
@@ -45,8 +56,10 @@ function PublicLayout({
   locale: Locale;
   onLocaleChange: (next: Locale) => void;
   services: ServiceItem[];
+  industries: IndustryItem[];
   projects: ProjectItem[];
   posts: BlogPostItem[];
+  faqs: FaqItem[];
   settings: CompanySettings | null;
   hideFooter?: boolean;
   children: ReactNode;
@@ -57,8 +70,10 @@ function PublicLayout({
         locale={locale}
         onLocaleChange={onLocaleChange}
         services={services}
+        industries={industries}
         projects={projects}
         posts={posts}
+        faqs={faqs}
       />
       <main className="flex-1">{children}</main>
       {!hideFooter && (
@@ -81,9 +96,9 @@ function AppShell() {
     setCatalogError(null);
     try {
       const [boot, port, ins] = await Promise.all([
-        apiRequest<BootstrapPayload>('/api/public/bootstrap'),
-        apiRequest<{ projects: ProjectItem[] }>('/api/public/portfolio'),
-        apiRequest<{ posts: BlogPostItem[] }>('/api/public/insights'),
+        apiRequest<BootstrapPayload>('/api/v1/bootstrap'),
+        apiRequest<{ projects: ProjectItem[] }>('/api/v1/portfolio'),
+        apiRequest<{ posts: BlogPostItem[] }>('/api/v1/insights'),
       ]);
       setBootstrap(boot);
       setPortfolioProjects(port.projects);
@@ -101,16 +116,21 @@ function AppShell() {
   }, [loadPublicData]);
 
   const services = bootstrap?.services || [];
+  const industries = bootstrap?.industries || [];
   const featuredProjects = bootstrap?.featuredProjects || [];
   const latestPosts = bootstrap?.latestPosts || [];
+  const faqs = bootstrap?.faqs || [];
+  const vacancies = bootstrap?.vacancies || [];
   const settings = bootstrap?.settings || null;
 
   const layoutProps = {
     locale,
     onLocaleChange: setLocale,
     services,
+    industries,
     projects: portfolioProjects,
     posts: insightPosts,
+    faqs,
     settings,
   };
 
@@ -134,7 +154,7 @@ function AppShell() {
         />
 
         <Route
-          path="/portal/*"
+          path="/client/*"
           element={
             <ClientPortalGuard
               fallback={
@@ -149,6 +169,7 @@ function AppShell() {
             </ClientPortalGuard>
           }
         />
+        <Route path="/portal/*" element={<Navigate to="/client" replace />} />
 
         <Route
           path="/"
@@ -158,6 +179,7 @@ function AppShell() {
                 locale={locale}
                 onLocaleChange={setLocale}
                 services={services}
+                industries={industries}
                 featuredProjects={featuredProjects}
                 latestPosts={latestPosts}
                 settings={settings}
@@ -168,6 +190,32 @@ function AppShell() {
             </PublicLayout>
           }
         />
+
+        <Route
+          path="/company"
+          element={
+            <PublicLayout {...layoutProps}>
+              <CompanyPages />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/company/:section"
+          element={
+            <PublicLayout {...layoutProps}>
+              <CompanyPages />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <PublicLayout {...layoutProps}>
+              <CompanyPages />
+            </PublicLayout>
+          }
+        />
+
         <Route
           path="/services"
           element={
@@ -184,6 +232,34 @@ function AppShell() {
             </PublicLayout>
           }
         />
+
+        <Route
+          path="/industries"
+          element={
+            <PublicLayout {...layoutProps}>
+              <IndustriesDirectoryPage
+                industries={industries}
+                services={services}
+                locale={locale}
+                loading={catalogLoading}
+              />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/industries/:slug"
+          element={
+            <PublicLayout {...layoutProps}>
+              <IndustryDetailPage
+                industries={industries}
+                services={services}
+                locale={locale}
+                loading={catalogLoading}
+              />
+            </PublicLayout>
+          }
+        />
+
         <Route
           path="/portfolio"
           element={
@@ -200,11 +276,28 @@ function AppShell() {
             </PublicLayout>
           }
         />
+
+        <Route
+          path="/resources"
+          element={
+            <PublicLayout {...layoutProps}>
+              <InsightsPage locale={locale} posts={insightPosts} faqs={faqs} loading={catalogLoading} />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/resources/:slug"
+          element={
+            <PublicLayout {...layoutProps}>
+              <InsightDetailPage locale={locale} posts={insightPosts} loading={catalogLoading} />
+            </PublicLayout>
+          }
+        />
         <Route
           path="/insights"
           element={
             <PublicLayout {...layoutProps}>
-              <InsightsPage locale={locale} posts={insightPosts} loading={catalogLoading} />
+              <InsightsPage locale={locale} posts={insightPosts} faqs={faqs} loading={catalogLoading} />
             </PublicLayout>
           }
         />
@@ -216,14 +309,32 @@ function AppShell() {
             </PublicLayout>
           }
         />
+
         <Route
-          path="/about"
+          path="/business"
           element={
             <PublicLayout {...layoutProps}>
-              <AboutPage />
+              <BusinessSolutionsPage />
             </PublicLayout>
           }
         />
+        <Route
+          path="/partnerships"
+          element={
+            <PublicLayout {...layoutProps}>
+              <PartnershipsPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/careers"
+          element={
+            <PublicLayout {...layoutProps}>
+              <CareersPage vacancies={vacancies} />
+            </PublicLayout>
+          }
+        />
+
         <Route
           path="/contact"
           element={
@@ -248,6 +359,32 @@ function AppShell() {
             </PublicLayout>
           }
         />
+
+        <Route
+          path="/privacy-policy"
+          element={
+            <PublicLayout {...layoutProps}>
+              <PrivacyPolicyPage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/terms-of-service"
+          element={
+            <PublicLayout {...layoutProps}>
+              <TermsOfServicePage />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/privacy-requests"
+          element={
+            <PublicLayout {...layoutProps}>
+              <PrivacyRequestsPage />
+            </PublicLayout>
+          }
+        />
+
         <Route
           path="/login"
           element={
@@ -261,6 +398,22 @@ function AppShell() {
           element={
             <PublicLayout {...layoutProps}>
               <AuthPage defaultMode="register" />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/verify-email"
+          element={
+            <PublicLayout {...layoutProps}>
+              <AuthPage defaultMode="verify-email" />
+            </PublicLayout>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <PublicLayout {...layoutProps}>
+              <AuthPage defaultMode="reset-password" />
             </PublicLayout>
           }
         />
