@@ -245,6 +245,21 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
               ? 'Set Up Administrator Account'
               : 'Administrator Sign In'}
           </h1>
+          <p className={`mt-1.5 ${TYPOGRAPHY.scale.meta} text-[var(--color-ink-secondary)]`}>
+            {tab === 'client'
+              ? 'Access your service requests, quotations, project milestones, and support messages.'
+              : tab === 'register'
+              ? 'Register to track your quotations, project progress, and technical documents in one place.'
+              : tab === 'forgot-password'
+              ? 'Request a secure reset token to recover access to your account.'
+              : tab === 'reset-password'
+              ? 'Confirm your reset token and choose a strong new password.'
+              : tab === 'verify-email'
+              ? 'Confirm your email address to complete your AFRINOVERA portal setup.'
+              : isFirstRunClaim
+              ? 'Initialize your organization administrator account for the AFRINOVERA console.'
+              : 'Sign in with your authorized staff or administrator credentials.'}
+          </p>
         </div>
 
         {/* Mode Switcher */}
@@ -403,7 +418,8 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
           <form onSubmit={handleResetPassword} className="space-y-4">
             {issuedTokenHint && (
               <div className="rounded-[var(--radius-control)] border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 break-all">
-                Reset Token (demo email preview): <span className="font-mono font-semibold">{issuedTokenHint}</span>
+                Local Preview Reset Token (direct email delivery will be connected in a later update):{' '}
+                <span className="font-mono font-semibold">{issuedTokenHint}</span>
               </div>
             )}
             <div>
@@ -425,7 +441,8 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
           <form onSubmit={handleVerifyEmail} className="space-y-4">
             {issuedTokenHint && (
               <div className="rounded-[var(--radius-control)] border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 break-all">
-                Verification Token (demo email preview): <span className="font-mono font-semibold">{issuedTokenHint}</span>
+                Local Preview Verification Token (direct email delivery will be connected in a later update):{' '}
+                <span className="font-mono font-semibold">{issuedTokenHint}</span>
               </div>
             )}
             <div>

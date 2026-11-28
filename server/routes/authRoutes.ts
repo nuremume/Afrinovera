@@ -1,33 +1,26 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { getRepositories, type AfrinoveraRepositories } from '../repositories/index.ts';
 import {
   authenticate,
-  generateEntityId,
   generateRandomToken,
   hashPassword,
   signSessionToken,
   verifyPassword,
   verifyPlainPasscodeConstantTime,
 } from '../security.ts';
-import {
-  appendAuditLog,
-  getDb,
-  recordConsent,
-  recordEmailDispatch,
-  saveDb,
-} from '../store.ts';
-import { authLimiter, resolvePermissions, validateBody } from '../shared.ts';
+import { authLimiter, resolvePermissions, sendRepositoryError, validateBody } from '../shared.ts';
 
-export function createAuthRouter() {
+export function createAuthRouter(repos: AfrinoveraRepositories = getRepositories()): Router {
   const router = Router();
 
   router.get('/admin-status', (_req, res) => {
-    const db = getDb();
+    const adminClaim = repos.auth.getAdminClaim();
     const envPasscodeActive = Boolean(process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0);
     res.json({
-      claimed: Boolean(db.adminClaim),
+      claimed: Boolean(adminClaim),
       envPasscodeActive,
-      claimedEmailHint: db.adminClaim ? db.adminClaim.email : undefined,
+      claimedEmailHint: adminClaim ? adminClaim.email : undefined,
     });
   });
 
@@ -42,34 +35,24 @@ export function createAuthRouter() {
       })
     ),
     (req, res) => {
-      const db = getDb();
       const envPasscode = process.env.ADMIN_PASSCODE?.trim();
       if (envPasscode) {
         return res.status(409).json({
           error: 'Administrator passcode is already configured via environment secrets.',
         });
       }
-      if (db.adminClaim) {
+      if (repos.auth.getAdminClaim()) {
         return res.status(409).json({
           error: 'Administrator account has already been claimed.',
         });
       }
 
       const email = req.body.email.toLowerCase();
-      db.adminClaim = {
+      repos.auth.claimAdmin({
         email,
         fullName: req.body.fullName,
         passwordHash: hashPassword(req.body.password),
-        claimedAt: new Date().toISOString(),
-      };
-      appendAuditLog(db, {
-        actorName: req.body.fullName,
-        action: 'ADMIN_ACCOUNT_CLAIMED',
-        entityType: 'AdminConfig',
-        entityId: 'super-admin',
-        summary: `Initial Super Administrator claimed for ${email}`,
       });
-      saveDb(db);
 
       const roles = ['SUPER_ADMIN'];
       const permissions = resolvePermissions(roles);
@@ -105,32 +88,30 @@ export function createAuthRouter() {
       })
     ),
     (req, res) => {
-      const db = getDb();
       const envPasscode = process.env.ADMIN_PASSCODE?.trim();
       const inputEmail = req.body.email?.toLowerCase();
+      const adminClaim = repos.auth.getAdminClaim();
 
       if (envPasscode) {
         if (!verifyPlainPasscodeConstantTime(req.body.password, envPasscode)) {
-          appendAuditLog(db, {
+          repos.auth.logAuthEvent({
             actorName: inputEmail || 'Unknown Administrator',
             action: 'AUTH_LOGIN_FAILED',
             entityType: 'AdminConfig',
             entityId: 'super-admin',
             summary: `Failed administrator login attempt (${inputEmail || 'env-passcode'})`,
           });
-          saveDb(db);
           return res.status(401).json({ error: 'Invalid administrator passcode' });
         }
-        const email = inputEmail || db.settings.primaryEmail;
+        const email = inputEmail || repos.catalog.getSettings().primaryEmail;
         const roles = ['SUPER_ADMIN'];
-        appendAuditLog(db, {
+        repos.auth.logAuthEvent({
           actorName: 'AFRINOVERA Administrator',
           action: 'ADMIN_LOGIN',
           entityType: 'AdminConfig',
           entityId: 'super-admin',
           summary: `Administrator signed in (${email})`,
         });
-        saveDb(db);
         const token = signSessionToken({
           userId: 'super-admin',
           email,
@@ -151,32 +132,29 @@ export function createAuthRouter() {
         });
       }
 
-      // Check claimed super admin OR staff user with non-CLIENT role
-      if (db.adminClaim && (!inputEmail || inputEmail === db.adminClaim.email)) {
-        if (!verifyPassword(req.body.password, db.adminClaim.passwordHash)) {
-          appendAuditLog(db, {
-            actorName: inputEmail || db.adminClaim.email,
+      if (adminClaim && (!inputEmail || inputEmail === adminClaim.email)) {
+        if (!verifyPassword(req.body.password, adminClaim.passwordHash)) {
+          repos.auth.logAuthEvent({
+            actorName: inputEmail || adminClaim.email,
             action: 'AUTH_LOGIN_FAILED',
             entityType: 'AdminConfig',
             entityId: 'super-admin',
-            summary: `Failed Super Admin login attempt for ${inputEmail || db.adminClaim.email}`,
+            summary: `Failed Super Admin login attempt for ${inputEmail || adminClaim.email}`,
           });
-          saveDb(db);
           return res.status(401).json({ error: 'Invalid administrator credentials' });
         }
         const roles = ['SUPER_ADMIN'];
-        appendAuditLog(db, {
-          actorName: db.adminClaim.fullName,
+        repos.auth.logAuthEvent({
+          actorName: adminClaim.fullName,
           action: 'ADMIN_LOGIN',
           entityType: 'AdminConfig',
           entityId: 'super-admin',
-          summary: `Super Administrator signed in (${db.adminClaim.email})`,
+          summary: `Super Administrator signed in (${adminClaim.email})`,
         });
-        saveDb(db);
         const token = signSessionToken({
           userId: 'super-admin',
-          email: db.adminClaim.email,
-          fullName: db.adminClaim.fullName,
+          email: adminClaim.email,
+          fullName: adminClaim.fullName,
           roles,
           permissions: resolvePermissions(roles),
         });
@@ -184,8 +162,8 @@ export function createAuthRouter() {
           token,
           user: {
             id: 'super-admin',
-            email: db.adminClaim.email,
-            fullName: db.adminClaim.fullName,
+            email: adminClaim.email,
+            fullName: adminClaim.fullName,
             roles,
             emailVerified: true,
             mfaEnabled: false,
@@ -193,22 +171,19 @@ export function createAuthRouter() {
         });
       }
 
-      const staffUser = inputEmail
-        ? db.users.find((u) => u.email === inputEmail && u.roles.some((r) => r !== 'CLIENT'))
-        : undefined;
+      const staffUser = inputEmail ? repos.auth.findStaffUserByEmail(inputEmail) : undefined;
 
       if (staffUser && verifyPassword(req.body.password, staffUser.passwordHash)) {
         if (staffUser.status === 'SUSPENDED') {
           return res.status(403).json({ error: 'Staff account is suspended.' });
         }
-        appendAuditLog(db, {
+        repos.auth.logAuthEvent({
           actorName: staffUser.fullName,
           action: 'ADMIN_LOGIN',
           entityType: 'User',
           entityId: staffUser.id,
           summary: `Staff member signed in (${staffUser.email} · ${staffUser.roles.join(',')})`,
         });
-        saveDb(db);
         const token = signSessionToken({
           userId: staffUser.id,
           email: staffUser.email,
@@ -229,20 +204,19 @@ export function createAuthRouter() {
         });
       }
 
-      if (!db.adminClaim && db.users.every((u) => u.roles.every((r) => r === 'CLIENT'))) {
+      if (!adminClaim && !repos.auth.hasAnyStaffUser()) {
         return res.status(403).json({
           error: 'No administrator configured yet. Complete first-run setup first.',
         });
       }
 
-      appendAuditLog(db, {
+      repos.auth.logAuthEvent({
         actorName: inputEmail || 'Unknown',
         action: 'AUTH_LOGIN_FAILED',
         entityType: 'AdminConfig',
         entityId: 'admin-login',
         summary: `Failed staff/admin login attempt (${inputEmail || 'no-email'})`,
       });
-      saveDb(db);
       return res.status(401).json({ error: 'Invalid administrator credentials' });
     }
   );
@@ -262,83 +236,45 @@ export function createAuthRouter() {
       })
     ),
     (req, res) => {
-      const db = getDb();
-      const email = req.body.email.toLowerCase();
-      if (db.users.some((u) => u.email === email)) {
-        return res.status(409).json({ error: 'An account with this email already exists' });
-      }
+      try {
+        const verificationToken = generateRandomToken(20);
+        const user = repos.auth.registerClientUser({
+          email: req.body.email,
+          fullName: req.body.fullName,
+          phone: req.body.phone,
+          country: req.body.country,
+          organizationName: req.body.organizationName,
+          passwordHash: hashPassword(req.body.password),
+          verificationToken,
+          consentAccepted: req.body.consentAccepted,
+        });
 
-      const user = {
-        id: generateEntityId('usr'),
-        email,
-        fullName: req.body.fullName,
-        phone: req.body.phone,
-        country: req.body.country || 'Ethiopia',
-        organizationName: req.body.organizationName,
-        passwordHash: hashPassword(req.body.password),
-        roles: ['CLIENT'],
-        status: 'ACTIVE' as const,
-        emailVerified: false,
-        mfaEnabled: false,
-        createdAt: new Date().toISOString(),
-      };
-
-      const verifyToken = generateRandomToken(20);
-      db.verificationTokens.unshift({
-        token: verifyToken,
-        userId: user.id,
-        email: user.email,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      });
-
-      db.users.push(user);
-      for (const sr of db.serviceRequests) {
-        if (!sr.clientUserId && sr.email.toLowerCase() === email) {
-          sr.clientUserId = user.id;
-        }
-      }
-      for (const q of db.quotations) {
-        if (!q.clientUserId && q.clientEmail?.toLowerCase() === email) {
-          q.clientUserId = user.id;
-        }
-      }
-
-      if (req.body.consentAccepted) {
-        recordConsent(db, email, 'ACCOUNT_REGISTRATION', true);
-      }
-      recordEmailDispatch(db, email, 'Verify Your AFRINOVERA Client Portal Email', 'email-verification');
-      appendAuditLog(db, {
-        actorName: user.fullName,
-        action: 'CLIENT_REGISTERED',
-        entityType: 'User',
-        entityId: user.id,
-        summary: `Client registered: ${email}`,
-      });
-      saveDb(db);
-
-      const token = signSessionToken({
-        userId: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        roles: user.roles,
-        permissions: resolvePermissions(user.roles),
-      });
-
-      res.status(201).json({
-        token,
-        verificationToken: verifyToken,
-        user: {
-          id: user.id,
+        const token = signSessionToken({
+          userId: user.id,
           email: user.email,
           fullName: user.fullName,
-          phone: user.phone,
-          country: user.country,
-          organizationName: user.organizationName,
           roles: user.roles,
-          emailVerified: user.emailVerified,
-          mfaEnabled: user.mfaEnabled,
-        },
-      });
+          permissions: resolvePermissions(user.roles),
+        });
+
+        res.status(201).json({
+          token,
+          verificationToken,
+          user: {
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            phone: user.phone,
+            country: user.country,
+            organizationName: user.organizationName,
+            roles: user.roles,
+            emailVerified: user.emailVerified,
+            mfaEnabled: user.mfaEnabled,
+          },
+        });
+      } catch (err) {
+        sendRepositoryError(res, err, 'Unable to register client account.');
+      }
     }
   );
 
@@ -352,41 +288,37 @@ export function createAuthRouter() {
       })
     ),
     (req, res) => {
-      const db = getDb();
       const email = req.body.email.toLowerCase();
-      const user = db.users.find((u) => u.email === email);
+      const user = repos.auth.findUserByEmail(email);
 
       if (!user || !verifyPassword(req.body.password, user.passwordHash)) {
-        appendAuditLog(db, {
+        repos.auth.logAuthEvent({
           actorName: email,
           action: 'AUTH_LOGIN_FAILED',
           entityType: 'User',
           entityId: user?.id || 'unknown',
           summary: `Failed client login attempt for ${email}`,
         });
-        saveDb(db);
         return res.status(401).json({ error: 'Invalid email or password' });
       }
       if (user.status === 'SUSPENDED') {
-        appendAuditLog(db, {
+        repos.auth.logAuthEvent({
           actorName: email,
           action: 'AUTH_LOGIN_BLOCKED',
           entityType: 'User',
           entityId: user.id,
           summary: `Suspended account login blocked for ${email}`,
         });
-        saveDb(db);
         return res.status(403).json({ error: 'Account suspended. Contact AFRINOVERA support.' });
       }
 
-      appendAuditLog(db, {
+      repos.auth.logAuthEvent({
         actorName: user.fullName,
         action: user.roles.some((r) => r !== 'CLIENT') ? 'STAFF_LOGIN' : 'CLIENT_LOGIN',
         entityType: 'User',
         entityId: user.id,
         summary: `Account signed in (${email})`,
       });
-      saveDb(db);
 
       const token = signSessionToken({
         userId: user.id,
@@ -414,40 +346,22 @@ export function createAuthRouter() {
   );
 
   router.post('/verify-email', authLimiter, validateBody(z.object({ token: z.string().min(10) })), (req, res) => {
-    const db = getDb();
-    const record = db.verificationTokens.find((t) => t.token === req.body.token);
-    if (!record || new Date(record.expiresAt).getTime() < Date.now()) {
-      return res.status(400).json({ error: 'Verification link is invalid or expired.' });
+    try {
+      const user = repos.auth.verifyEmailByToken(req.body.token);
+      res.json({ verified: true, email: user.email });
+    } catch (err) {
+      sendRepositoryError(res, err, 'Unable to verify email.');
     }
-    const user = db.users.find((u) => u.id === record.userId);
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    user.emailVerified = true;
-    db.verificationTokens = db.verificationTokens.filter((t) => t.token !== req.body.token);
-    appendAuditLog(db, {
-      actorName: user.fullName,
-      action: 'AUTH_EMAIL_VERIFIED',
-      entityType: 'User',
-      entityId: user.id,
-      summary: `Email verified for ${user.email}`,
-    });
-    saveDb(db);
-    res.json({ verified: true, email: user.email });
   });
 
   router.post('/resend-verification', authenticate, (req, res) => {
-    const db = getDb();
-    const user = db.users.find((u) => u.id === req.auth!.userId);
-    if (!user) return res.status(404).json({ error: 'Account not found' });
-    const verifyToken = generateRandomToken(20);
-    db.verificationTokens.unshift({
-      token: verifyToken,
-      userId: user.id,
-      email: user.email,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-    });
-    recordEmailDispatch(db, user.email, 'Email Verification Token', 'email-verification');
-    saveDb(db);
-    res.json({ sent: true, verificationToken: verifyToken });
+    try {
+      const verificationToken = generateRandomToken(20);
+      repos.auth.issueVerificationToken(req.auth!.userId, verificationToken);
+      res.json({ sent: true, verificationToken });
+    } catch (err) {
+      sendRepositoryError(res, err, 'Unable to issue verification token.');
+    }
   });
 
   router.post(
@@ -455,31 +369,11 @@ export function createAuthRouter() {
     authLimiter,
     validateBody(z.object({ email: z.string().trim().email() })),
     (req, res) => {
-      const db = getDb();
-      const email = req.body.email.toLowerCase();
-      const user = db.users.find((u) => u.email === email);
-      let issuedToken: string | undefined;
-      if (user) {
-        issuedToken = generateRandomToken(16);
-        db.passwordResetTokens.unshift({
-          token: issuedToken,
-          userId: user.id,
-          email: user.email,
-          expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        });
-        recordEmailDispatch(db, user.email, 'AFRINOVERA Password Reset Request', 'password-reset');
-        appendAuditLog(db, {
-          actorName: user.fullName,
-          action: 'AUTH_PASSWORD_RESET_REQUESTED',
-          entityType: 'User',
-          entityId: user.id,
-          summary: `Password reset requested for ${user.email}`,
-        });
-        saveDb(db);
-      }
+      const issuedToken = generateRandomToken(16);
+      const user = repos.auth.issuePasswordResetToken(req.body.email, issuedToken);
       res.json({
         message: 'If an account matches that email, a password reset token has been issued.',
-        resetToken: issuedToken,
+        resetToken: user ? issuedToken : undefined,
       });
     }
   );
@@ -494,43 +388,28 @@ export function createAuthRouter() {
       })
     ),
     (req, res) => {
-      const db = getDb();
-      const record = db.passwordResetTokens.find((t) => t.token === req.body.token);
-      if (!record || new Date(record.expiresAt).getTime() < Date.now()) {
-        return res.status(400).json({ error: 'Password reset token is invalid or expired.' });
+      try {
+        repos.auth.resetPasswordByToken(req.body.token, hashPassword(req.body.newPassword));
+        res.json({ reset: true });
+      } catch (err) {
+        sendRepositoryError(res, err, 'Unable to reset password.');
       }
-      const user = db.users.find((u) => u.id === record.userId);
-      if (!user) return res.status(404).json({ error: 'Account not found.' });
-      user.passwordHash = hashPassword(req.body.newPassword);
-      db.passwordResetTokens = db.passwordResetTokens.filter((t) => t.token !== req.body.token);
-      appendAuditLog(db, {
-        actorName: user.fullName,
-        action: 'AUTH_PASSWORD_RESET_COMPLETED',
-        entityType: 'User',
-        entityId: user.id,
-        summary: `Password reset completed for ${user.email}`,
-      });
-      saveDb(db);
-      res.json({ reset: true });
     }
   );
 
   router.post('/logout', authenticate, (req, res) => {
-    const db = getDb();
-    appendAuditLog(db, {
+    repos.auth.logAuthEvent({
       actorName: req.auth!.fullName,
       action: 'AUTH_LOGOUT',
       entityType: 'Session',
       entityId: req.auth!.userId,
       summary: `${req.auth!.email} signed out`,
     });
-    saveDb(db);
     res.json({ loggedOut: true });
   });
 
   router.get('/me', authenticate, (req, res) => {
-    const db = getDb();
-    const userRecord = db.users.find((u) => u.id === req.auth!.userId);
+    const userRecord = repos.auth.findUserById(req.auth!.userId);
     res.json({
       user: {
         id: req.auth!.userId,

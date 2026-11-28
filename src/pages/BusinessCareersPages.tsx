@@ -20,7 +20,7 @@ export function BusinessSolutionsPage() {
       <PageHeroBanner
         eyebrow="Business & Enterprise"
         title="Business Solutions & Collaboration"
-        description="Structured technology planning, custom business software, infrastructure deployment, and long-term technical partnerships for organizations."
+        description="Structured technology planning, custom business software, infrastructure deployment, and practical long-term partnerships for organizations."
       >
         <div className="mt-6 flex flex-wrap gap-3">
           <Button onClick={() => navigate('/consultation')}>
@@ -135,7 +135,7 @@ export function PartnershipsPage() {
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
               <h2 className="font-display text-2xl font-bold text-navy-900">Partnership Proposal Logged</h2>
               <p className={TYPOGRAPHY.scale.body}>
-                Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Authorized partnership managers will review your submission.
+                Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our partnership managers will review your proposal and follow up by email.
               </p>
             </div>
           ) : (
@@ -362,13 +362,16 @@ export function CareersPage({ vacancies }: { vacancies: JobVacancyItem[] }) {
               </FormField>
 
               <div>
-                <label className={UI.labelCompact}>Resume / CV File Name (Optional PDF/DOCX)</label>
+                <label className={UI.labelCompact}>Resume / CV File Name (Optional PDF/DOCX — file name recorded today; full files requested if shortlisted)</label>
                 <input
                   type="file"
                   accept=".pdf,.doc,.docx"
                   onChange={(e) => setAttachmentName(e.target.files?.[0]?.name || '')}
                   className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border file:border-[var(--color-border-strong)] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold"
                 />
+                {attachmentName && (
+                  <p className="mt-1.5 text-xs text-blue-700">Selected file name: {attachmentName}</p>
+                )}
               </div>
 
               <label className="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">

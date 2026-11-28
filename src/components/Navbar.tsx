@@ -291,8 +291,9 @@ export function Navbar({
               <div className={`absolute left-0 top-10 z-50 w-72 p-2 ${UI.surfaceCard} shadow-xl`}>
                 <div className="grid gap-0.5 text-sm">
                   {[
-                    { label: 'About & Company Overview', href: '/company' },
+                    { label: 'About Us & Our Story', href: '/company/story' },
                     { label: 'Vision, Mission & Core Values', href: '/company/vision-mission' },
+                    { label: 'Our Approach & Why Choose Us', href: '/company/approach' },
                     { label: 'Governance, Quality & Security', href: '/company/governance' },
                     { label: 'Download Company Profile', href: '/company/profile' },
                     { label: 'Business Solutions', href: '/business' },

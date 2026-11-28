@@ -121,6 +121,9 @@ export function QuotePage({
         </div>
         <div className="pt-4 flex flex-col sm:flex-row flex-wrap justify-center gap-3">
           <Button onClick={() => navigate('/client')}>Track in Client Portal</Button>
+          <Button variant="secondaryLight" onClick={() => navigate('/services')}>
+            Explore Services
+          </Button>
           <Button
             variant="secondaryLight"
             onClick={() => {
@@ -150,10 +153,10 @@ export function QuotePage({
       <div className={`${SPACING.container} grid gap-8 lg:gap-10 lg:grid-cols-12`}>
         <Card className="lg:col-span-8 p-5 sm:p-8 lg:p-10">
           <h1 className="font-display text-[clamp(1.75rem,3.5vw,2.25rem)] font-bold text-navy-900 tracking-tight">
-            Request a Quote
+            Request a Quotation
           </h1>
           <p className={`mt-2 ${TYPOGRAPHY.scale.body}`}>
-            Provide your project scope to receive a unique reference number and formal itemized quotation.
+            Tell us what you want to build, fix, or secure. You will receive a tracking reference number right away, and our team will prepare an itemized proposal for your review.
           </p>
 
           {error && <Alert className="mt-5">{error}</Alert>}
@@ -292,7 +295,7 @@ export function QuotePage({
             <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-5 text-center">
               <UploadCloud className="mx-auto h-6 w-6 text-slate-400" />
               <p className={`mt-1.5 ${TYPOGRAPHY.scale.meta} text-[var(--color-ink-secondary)]`}>
-                Optional specifications or RFP documents (PDF, DOCX, PNG — up to 5 files)
+                Optional specifications or RFP file names (PDF, DOCX, PNG — up to 5 files; file names are logged with your request today, and full documents are collected during follow-up)
               </p>
               <input
                 type="file"
@@ -306,7 +309,7 @@ export function QuotePage({
               />
               {attachmentNames.length > 0 && (
                 <p className="mt-2 text-xs font-medium text-blue-700 break-words">
-                  Attached: {attachmentNames.join(', ')}
+                  Recorded file names: {attachmentNames.join(', ')}
                 </p>
               )}
             </div>
@@ -334,10 +337,20 @@ export function QuotePage({
           <Card variant="dark" padding="md">
             <h2 className="font-display text-lg font-bold">What Happens Next</h2>
             <ol className="mt-4 space-y-4 text-sm text-slate-300">
-              <li><strong className="text-white">01. Instant Reference:</strong> Receive a unique tracking reference number immediately.</li>
-              <li><strong className="text-white">02. Technical Review:</strong> Our engineering and consulting team evaluates your scope.</li>
-              <li><strong className="text-white">03. Itemized Quotation:</strong> Review pricing, currency, and milestones inside your Client Portal.</li>
+              <li><strong className="text-white">01. Instant Reference:</strong> Receive a unique tracking reference number immediately after submitting.</li>
+              <li><strong className="text-white">02. Practical Review:</strong> Our engineering and consulting team reviews your goals and checks any follow-up questions.</li>
+              <li><strong className="text-white">03. Itemized Quotation:</strong> Review pricing, currency (USD, ETB, or EUR), and milestones inside your Client Portal.</li>
             </ol>
+          </Card>
+
+          <Card padding="md" className="space-y-3">
+            <h3 className="font-display text-base font-bold text-navy-900">Prefer to Talk First?</h3>
+            <p className={TYPOGRAPHY.scale.body}>
+              If your requirements are still taking shape, book a short discovery call and we will help you scope them clearly.
+            </p>
+            <Button variant="secondaryLight" onClick={() => navigate('/consultation')}>
+              Schedule a Discovery Call
+            </Button>
           </Card>
         </aside>
       </div>
@@ -346,6 +359,7 @@ export function QuotePage({
 }
 
 export function ConsultationPage() {
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [country, setCountry] = useState('Ethiopia');
@@ -412,17 +426,26 @@ export function ConsultationPage() {
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
               <h1 className="font-display text-2xl font-bold text-navy-900">Consultation Requested</h1>
               <p className={TYPOGRAPHY.scale.body}>
-                Reference: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team will confirm your session slot via email.
+                Reference: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team will confirm your session slot via email and share meeting details.
               </p>
+              <div className="pt-3 flex flex-wrap justify-center gap-3">
+                <Button onClick={() => navigate('/services')}>Explore Our Services</Button>
+                <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
+                  Schedule Another Call
+                </Button>
+                <Button variant="secondaryLight" onClick={() => navigate('/')}>
+                  Back to Home
+                </Button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="flex items-start sm:items-center gap-3">
                 <CalendarClock className="h-7 w-7 text-blue-700 shrink-0 mt-0.5 sm:mt-0" />
                 <div>
-                  <h1 className="font-display text-2xl font-bold text-navy-900">Request a Consultation</h1>
+                  <h1 className="font-display text-2xl font-bold text-navy-900">Book a Discovery Consultation</h1>
                   <p className={TYPOGRAPHY.scale.body}>
-                    Book a discovery call with AFRINOVERA engineers and consultants.
+                    Choose your time zone and preferred meeting mode—online video, phone call, or in-person—to speak directly with our engineers and consultants.
                   </p>
                 </div>
               </div>
@@ -591,8 +614,8 @@ export function ContactPage({
       />
       <PageHeroBanner
         eyebrow="Get in Touch"
-        title="Contact AFRINOVERA"
-        description="Reach our engineering, sales, or support team directly for inquiries and partnerships."
+        title="Contact AFRINOVERA Technologies"
+        description="Have a question about our services, partnerships, support, or security reviews? Reach out directly and we will respond promptly with clear next steps."
       />
 
       <div className={`${SPACING.container} ${SPACING.contentPadY} grid gap-8 lg:gap-10 lg:grid-cols-12`}>
@@ -661,13 +684,16 @@ export function ContactPage({
           {refNumber ? (
             <div className="py-10 text-center space-y-4">
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-              <h2 className="font-display text-2xl font-bold text-navy-900">Inquiry Sent</h2>
+              <h2 className="font-display text-2xl font-bold text-navy-900">Message Received</h2>
               <p className={TYPOGRAPHY.scale.body}>
-                Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>
+                Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team reviews incoming messages during business hours and will reply to your email address.
               </p>
-              <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
-                Send Another Message
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
+                  Send Another Message
+                </Button>
+                <Button onClick={() => navigate('/services')}>Explore Services</Button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">

@@ -36,7 +36,7 @@ export function ServicesOverviewPage({
       <PageHeroBanner
         eyebrow="Technology Services & Digital Solutions"
         title="Our Services"
-        description="Six specialized practice areas engineered to build, secure, and maintain your digital operations."
+        description="Six practical technology practices built to solve everyday operational challenges—from websites and custom business software to authorized cybersecurity, computer servicing, and office networking."
       />
 
       <div className={`${SPACING.container} ${SPACING.contentPadY}`}>
@@ -87,6 +87,25 @@ export function ServicesOverviewPage({
             ))}
           </div>
         )}
+
+        <Card variant="muted" padding="lg" className="mt-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-1 max-w-xl">
+            <h2 className="font-display text-lg font-bold text-navy-900">
+              Not Sure Which Service Fits Your Goal?
+            </h2>
+            <p className={TYPOGRAPHY.scale.body}>
+              Tell us what challenge you are trying to solve. Our engineers will help clarify the practical options before you commit to a full build.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Button onClick={() => navigate('/consultation')}>
+              Book a Discovery Call <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button variant="secondaryLight" onClick={() => navigate('/contact')}>
+              Ask a Question
+            </Button>
+          </div>
+        </Card>
       </div>
     </div>
   );
@@ -194,12 +213,33 @@ export function ServiceDetailPage({
         </div>
       )}
 
+      <section className={`${SPACING.sectionY} bg-[var(--color-surface)] border-b border-[var(--color-border)]`}>
+        <div className={SPACING.container}>
+          <Card variant="muted" padding="lg" className="grid gap-6 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-8 space-y-2">
+              <p className={TYPOGRAPHY.scale.eyebrowLight}>Our Approach</p>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-navy-900">
+                How AFRINOVERA Approaches {titleText}
+              </h2>
+              <p className={TYPOGRAPHY.scale.body}>
+                We start by listening carefully to how your organization works today, identifying the root operational or technical bottleneck, and recommending a phased solution you can review transparently—with itemized pricing, verified testing, and ongoing Client Portal support.
+              </p>
+            </div>
+            <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
+              <Button variant="secondaryLight" onClick={() => navigate('/process')}>
+                View 8-Step Process
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </section>
+
       <section className={`${SPACING.sectionY} bg-[var(--color-surface-muted)] border-b border-[var(--color-border)]`}>
         <div className={`${SPACING.container} grid gap-6 lg:gap-8 lg:grid-cols-2`}>
           <Card padding="lg">
             <div className="flex items-center gap-2 text-lg font-bold text-navy-900">
               <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
-              <h2>Problems Addressed</h2>
+              <h2>Problems We Help Solve</h2>
             </div>
             <ul className="mt-5 space-y-3.5">
               {problems.map((p) => (
@@ -213,7 +253,7 @@ export function ServiceDetailPage({
           <Card padding="lg">
             <div className="flex items-center gap-2 text-lg font-bold text-navy-900">
               <CheckCircle2 className="h-5 w-5 text-blue-700 shrink-0" />
-              <h2>Solutions Offered</h2>
+              <h2>What We Deliver</h2>
             </div>
             <ul className="mt-5 space-y-3.5">
               {solutions.map((s) => (
@@ -332,6 +372,25 @@ export function ServiceDetailPage({
           </div>
         </section>
       )}
+
+      <section className={`bg-navy-900 ${SPACING.sectionY} text-white`}>
+        <div className={`${SPACING.container} flex flex-col sm:flex-row sm:items-center justify-between gap-6`}>
+          <div className="max-w-xl space-y-1.5">
+            <h2 className={TYPOGRAPHY.scale.sectionHeading}>Ready to Discuss {titleText}?</h2>
+            <p className={TYPOGRAPHY.scale.leadDark}>
+              Share your requirements for a structured quotation or schedule a discovery consultation with our team.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Button onClick={() => navigate(`/quote?service=${service.slug}`)}>
+              Request a Quotation <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button variant="secondaryDark" onClick={() => navigate('/consultation')}>
+              Book Consultation
+            </Button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

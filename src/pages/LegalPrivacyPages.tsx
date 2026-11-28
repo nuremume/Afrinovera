@@ -131,6 +131,9 @@ export function PrivacyRequestsPage() {
               <p className={TYPOGRAPHY.scale.body}>
                 Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our data protection contact will respond via email.
               </p>
+              <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
+                Submit Another Request
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">

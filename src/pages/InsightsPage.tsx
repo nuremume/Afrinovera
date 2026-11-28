@@ -1,11 +1,44 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, HelpCircle, Search } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { BlogPostItem, FaqItem, Locale } from '../types';
 import { pickText } from '../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Button, Card, EmptyState, PageHeroBanner, SkeletonGrid } from '../components/ui';
 import { SeoHead } from '../lib/seo';
+
+function StructuredArticleContent({ content }: { content: string }) {
+  const blocks = content.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  return (
+    <div className="mt-8 space-y-5 text-base leading-relaxed text-slate-700">
+      {blocks.map((block, idx) => {
+        if (block.startsWith('## ')) {
+          return (
+            <h2 key={idx} className="pt-3 font-display text-xl font-bold text-navy-900">
+              {block.replace(/^##\s+/, '')}
+            </h2>
+          );
+        }
+        const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+        const isBulletList = lines.length > 0 && lines.every((l) => l.startsWith('- '));
+        if (isBulletList) {
+          return (
+            <ul key={idx} className="list-disc pl-5 space-y-2">
+              {lines.map((line, lIdx) => (
+                <li key={lIdx}>{line.replace(/^-\s+/, '')}</li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={idx} className="whitespace-pre-line break-words">
+            {block}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
 
 export function InsightsPage({
   locale,
@@ -19,10 +52,20 @@ export function InsightsPage({
   loading?: boolean;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (location.hash === '#faqs') {
+      const el = document.getElementById('faqs');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [location.hash, faqs.length]);
 
   const categories = useMemo(() => {
     const map = new Map<string, string>();
@@ -49,13 +92,13 @@ export function InsightsPage({
     <div className={UI.pageShell}>
       <SeoHead
         title="Resources, Guides & Knowledge Center"
-        description="Engineering guides, cybersecurity awareness, IT infrastructure notes, company news, and frequently asked questions from AFRINOVERA Technologies."
+        description="Practical articles, technology insights, step-by-step guides, tutorials, and frequently asked questions from AFRINOVERA Technologies."
         path="/resources"
       />
       <PageHeroBanner
         eyebrow="Resources & Knowledge Center"
-        title="Technology Insights, Guides & FAQs"
-        description="Engineering tutorials, cybersecurity awareness, IT infrastructure practices, and answers to common client questions."
+        title="Articles, Guides, Insights & FAQs"
+        description="Practical articles, step-by-step planning tutorials, cybersecurity awareness notes, infrastructure guides, and direct answers to common questions."
       >
         <div className="mt-8 max-w-xl relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" />
@@ -63,7 +106,7 @@ export function InsightsPage({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search articles, cybersecurity, infrastructure..."
+            placeholder="Search articles, guides, tutorials, cybersecurity..."
             aria-label="Search technology resources and articles"
             className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-navy-800 bg-navy-900 py-2.5 pl-11 pr-4 text-base sm:text-sm text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
           />
@@ -198,7 +241,7 @@ export function InsightsPage({
 
         {/* Knowledge Center FAQs */}
         {faqs.length > 0 && (
-          <section id="faqs" className="border-t border-[var(--color-border)] pt-12">
+          <section id="faqs" className="scroll-mt-24 border-t border-[var(--color-border)] pt-12">
             <div className="max-w-3xl mx-auto">
               <div className="flex items-center justify-center gap-2 text-navy-900">
                 <HelpCircle className="h-5 w-5 text-blue-700" />
@@ -335,17 +378,32 @@ export function InsightDetailPage({
         </div>
       )}
 
-      <div className="mt-8 whitespace-pre-line break-words text-base leading-relaxed text-slate-700">
-        {pickText(post.content, locale)}
-      </div>
+      <StructuredArticleContent content={pickText(post.content, locale)} />
 
       <div className={`mt-10 border-t border-[var(--color-border)] pt-6 ${TYPOGRAPHY.scale.meta}`}>
         Topics: {post.tags.join(' · ')}
       </div>
 
+      <Card variant="muted" padding="lg" className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="font-display text-base font-bold text-navy-900">
+            Want Guidance Tailored to Your Systems?
+          </h2>
+          <p className={`mt-1 ${TYPOGRAPHY.scale.body}`}>
+            Discuss your website, custom software, security review, or office network with our team.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3 shrink-0">
+          <Button onClick={() => navigate('/consultation')}>Book Consultation</Button>
+          <Button variant="secondaryLight" onClick={() => navigate('/quote')}>
+            Request Quote
+          </Button>
+        </div>
+      </Card>
+
       {relatedPosts.length > 0 && (
         <section className="mt-12 border-t border-[var(--color-border)] pt-8">
-          <h2 className="font-display text-lg font-bold text-navy-900">Related Articles</h2>
+          <h2 className="font-display text-lg font-bold text-navy-900">Related Articles & Guides</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {relatedPosts.map((rel) => (
               <Card key={rel.id} variant="interactive" padding="md" className="flex flex-col justify-between gap-3">

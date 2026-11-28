@@ -140,7 +140,7 @@ export function HomePage({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-5 pt-2">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-5 pt-2">
                 <button
                   type="button"
                   onClick={() => navigate('/services')}
@@ -155,6 +155,13 @@ export function HomePage({
                   className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-slate-200 hover:text-white underline underline-offset-4 decoration-slate-600 hover:decoration-cyan-400 transition-colors whitespace-nowrap shrink-0 py-2"
                 >
                   {t(locale, 'hero.ctaSecondary')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/contact')}
+                  className="inline-flex min-h-[44px] items-center text-sm font-medium text-cyan-300 hover:text-white transition-colors whitespace-nowrap shrink-0 py-2"
+                >
+                  {t(locale, 'hero.ctaContact')}
                 </button>
               </div>
             </div>
@@ -283,8 +290,8 @@ export function HomePage({
                 <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>
                   {t(locale, 'section.industries')}
                 </h2>
-                <p className={`mt-2 ${TYPOGRAPHY.scale.leadLight}`}>
-                  Sector-adapted software, security reviews, and IT infrastructure for modern organizations.
+                <p className={`mt-2 max-w-2xl ${TYPOGRAPHY.scale.leadLight}`}>
+                  Practical websites, custom software, security reviews, and IT support tailored to how organizations in ten key sectors actually operate.
                 </p>
               </div>
               <button
@@ -325,8 +332,8 @@ export function HomePage({
               <h2 className={`${TYPOGRAPHY.scale.sectionHeadingLg} text-navy-900`}>
                 {t(locale, 'section.proof')}
               </h2>
-              <p className={`mt-2 ${TYPOGRAPHY.scale.leadLight}`}>
-                Internal demonstration architectures, concept prototypes, and authorized client engagements.
+              <p className={`mt-2 max-w-2xl ${TYPOGRAPHY.scale.leadLight}`}>
+                Reference architectures and concept prototypes showing how we design real-world systems—alongside client engagements published only with explicit display permission.
               </p>
             </div>
             <button
@@ -396,17 +403,17 @@ export function HomePage({
         <div className={`${SPACING.container} grid gap-10 lg:gap-12 lg:grid-cols-12 items-start`}>
           <div className="lg:col-span-5 space-y-5">
             <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>
-              Built for Reliability, Security, and Long-Term Ownership
+              Clear Communication, Ethical Safeguards & Long-Term Ownership
             </h2>
             <p className={TYPOGRAPHY.scale.body}>
-              AFRINOVERA Technologies unifies software engineering, owner-authorized security reviews, hardware care, and IT infrastructure under one transparent Client Portal.
+              Whether you need a high-clarity website, internal operations software, an authorized security review, or dependable office networking, AFRINOVERA gives you one accountable partner and full project visibility.
             </p>
             <ul className="space-y-3 pt-2">
               {[
-                'Centralized Client Portal (/client) with multi-stage milestone tracking',
-                'Owner-authorized cybersecurity assessments and backup planning',
-                'Itemized multi-currency quotations (USD, ETB, EUR)',
-                'Dedicated support ticketing, document access, and ongoing maintenance',
+                'Dedicated Client Portal for approving quotes, tracking progress, and downloading files',
+                'Owner-authorized cybersecurity checks paired with verified backup planning',
+                'Itemized multi-currency proposals (USD, ETB, EUR) before work begins',
+                'Responsive post-launch support ticketing and preventive IT care',
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2.5 text-sm text-slate-700">
                   <CheckCircle2 className="h-4 w-4 text-blue-700 shrink-0 mt-0.5" />
@@ -414,13 +421,20 @@ export function HomePage({
                 </li>
               ))}
             </ul>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap gap-5">
               <button
                 type="button"
                 onClick={() => navigate('/process')}
                 className={UI.btnLink}
               >
                 Explore Our 8-Step Delivery Process <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/company/why-afrinovera')}
+                className="inline-flex min-h-[40px] items-center text-sm font-semibold text-slate-600 hover:text-navy-900"
+              >
+                Why Choose AFRINOVERA
               </button>
             </div>
           </div>
@@ -450,7 +464,7 @@ export function HomePage({
                 {t(locale, 'section.insights')}
               </h2>
               <p className={`mt-2 ${TYPOGRAPHY.scale.leadLight}`}>
-                Engineering guides, cybersecurity practices, and operational architecture notes.
+                Practical security checklists, software planning guides, maintenance tutorials, and technology insights.
               </p>
             </div>
             <button

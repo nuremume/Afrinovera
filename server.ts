@@ -2,8 +2,7 @@ import 'dotenv/config';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { getDb } from './server/store.ts';
-import { isPostPubliclyVisible } from './server/shared.ts';
+import { getRepositories } from './server/repositories/index.ts';
 import { createPublicRouter } from './server/routes/publicRoutes.ts';
 import { createAuthRouter } from './server/routes/authRoutes.ts';
 import { createClientRouter } from './server/routes/clientRoutes.ts';
@@ -54,7 +53,7 @@ async function startServer() {
   });
 
   app.get('/sitemap.xml', (req, res) => {
-    const db = getDb();
+    const catalog = getRepositories().catalog;
     const baseUrl = `${req.protocol}://${req.get('host')}`;
     const staticPaths = [
       '/',
@@ -77,9 +76,9 @@ async function startServer() {
       '/privacy-requests',
     ];
     const dynamicPaths = [
-      ...db.services.filter((s) => s.isPublished).map((s) => `/services/${s.slug}`),
-      ...db.industries.filter((i) => i.isPublished).map((i) => `/industries/${i.slug}`),
-      ...db.blogPosts.filter(isPostPubliclyVisible).map((b) => `/resources/${b.slug}`),
+      ...catalog.listPublishedServices().map((s) => `/services/${s.slug}`),
+      ...catalog.listPublishedIndustries().map((i) => `/industries/${i.slug}`),
+      ...catalog.listVisibleBlogPosts().map((b) => `/resources/${b.slug}`),
     ];
     const allPaths = [...staticPaths, ...dynamicPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allPaths
@@ -94,7 +93,7 @@ async function startServer() {
   });
 
   // Global JSON error handler
-  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) return next(err);
     if (err instanceof SyntaxError && 'body' in err) {
       return res.status(400).json({ error: 'Invalid JSON request payload' });

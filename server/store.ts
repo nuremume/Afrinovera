@@ -539,8 +539,18 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
   CLIENT: [],
 };
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const STORE_PATH = path.resolve(DATA_DIR, 'afrinovera-store.json');
+const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'data');
+const DEFAULT_STORE_PATH = path.resolve(DEFAULT_DATA_DIR, 'afrinovera-store.json');
+
+function getStorePath(): string {
+  return process.env.AFRINOVERA_STORE_PATH
+    ? path.resolve(process.env.AFRINOVERA_STORE_PATH)
+    : DEFAULT_STORE_PATH;
+}
+
+export function resetStoreCacheForTests(): void {
+  cachedDb = null;
+}
 
 function createSeedIndustries(): IndustryRecord[] {
   return [
@@ -548,16 +558,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-edu',
       slug: 'education-elearning',
       name: 'Education & E-Learning',
-      summary: 'Digital campuses, student record platforms, and reliable classroom connectivity for schools, colleges, and training institutes.',
+      summary: 'Schools, colleges, and training centers run better when admissions, academic records, parent communication, and classroom Wi-Fi work smoothly together.',
       challenges: [
-        'Manual paper-based admissions, attendance, and exam grading workflows',
-        'Outdated institutional websites without parent or student portals',
-        'Unsegmented campus Wi-Fi unable to support digital classrooms',
+        'Paper admissions, scattered spreadsheets, and manual grade calculation delaying report cards',
+        'Outdated school websites that make it hard for parents, students, and sponsors to find accurate information',
+        'Unreliable classroom Wi-Fi and shared lab networks slowing down digital lessons and online exams',
       ],
       howAfrinoveraHelps: [
-        'Custom school management systems covering admissions, grading, and fee tracking',
-        'Accessible institutional websites and multilingual learning portals',
-        'Structured campus LAN, VLAN segmentation, and workstation maintenance',
+        'Build custom school management software covering admissions, attendance, grading, and fee tracking',
+        'Design accessible, multilingual school websites and student/parent information portals',
+        'Install structured campus networks with separated student, staff, and administrative Wi-Fi plus computer lab servicing',
       ],
       recommendedServiceSlugs: ['software-solutions', 'web-development-design', 'it-infrastructure-networking'],
       isPublished: true,
@@ -566,16 +576,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-health',
       slug: 'healthcare-medical',
       name: 'Healthcare & Medical Organizations',
-      summary: 'Reliable clinical appointment portals, internal coordination software, and strong data-protection practices for clinics and medical centers.',
+      summary: 'Clinics and medical centers depend on dependable appointment workflows, safeguarded operational records, and reliable front-desk workstations.',
       challenges: [
-        'Fragmented patient scheduling and diagnostic communication',
-        'Sensitive operational records exposed to weak workstation or network security',
-        'Frequent hardware or network downtime disrupting front-desk operations',
+        'Manual appointment books and disconnected intake desks creating long patient wait times',
+        'Workstation misconfigurations or weak access habits putting sensitive operational data at risk',
+        'Unexpected computer or local network downtime interrupting reception and pharmacy coordination',
       ],
       howAfrinoveraHelps: [
-        'Role-based clinic workflow and appointment scheduling software',
-        'Owner-authorized web and network security reviews with backup planning',
-        'Preventive workstation maintenance and resilient office network setup',
+        'Deliver role-based clinic scheduling, intake, and internal workflow software tailored to your staff',
+        'Perform owner-authorized web and network security reviews paired with tested backup recovery plans',
+        'Provide preventive computer maintenance, hardware upgrades, and stable office networking',
       ],
       recommendedServiceSlugs: ['cybersecurity-solutions', 'software-solutions', 'computer-system-repair'],
       isPublished: true,
@@ -584,16 +594,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-finance',
       slug: 'finance-professional',
       name: 'Finance & Professional Services',
-      summary: 'High-trust corporate websites, client document portals, and security-first architectures for accounting, legal, and advisory firms.',
+      summary: 'Accounting, legal, and advisory firms win trust through clear communication, secure client portals, and reliable document governance.',
       challenges: [
-        'Unencrypted email attachments for sensitive client proposals and reports',
-        'Lack of a professional international web presence to build partner confidence',
-        'Difficulty tracking multi-stage client engagements across advisory teams',
+        'Sending sensitive proposals, tax summaries, and engagement updates over cluttered email threads',
+        'Corporate websites that fail to reflect the credibility of your advisory team to international clients',
+        'Difficulty tracking multi-stage engagements, deliverables, and client approvals across partners',
       ],
       howAfrinoveraHelps: [
-        'Authenticated Client Portals for controlled document and proposal exchange',
-        'Corporate website engineering aligned with international brand expectations',
-        'Authorized application security assessments and staff awareness training',
+        'Build authenticated Client Portals for organized proposal approvals, project tracking, and document downloads',
+        'Engineer clear, international-standard corporate websites designed for high client confidence',
+        'Conduct owner-authorized application security reviews and practical staff security awareness workshops',
       ],
       recommendedServiceSlugs: ['web-development-design', 'cybersecurity-solutions', 'technology-consulting-support'],
       isPublished: true,
@@ -602,16 +612,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-retail',
       slug: 'retail-ecommerce',
       name: 'Retail & E-Commerce',
-      summary: 'Conversion-ready online storefronts and multi-branch inventory systems connecting warehouses, suppliers, and buyers.',
+      summary: 'Connect your online storefront, stockroom, and sales counter so customers see accurate availability and teams spend less time reconciling counts.',
       challenges: [
-        'Stock discrepancies between physical stores and spreadsheets',
-        'Slow mobile storefronts that lose shoppers before inquiry or checkout',
-        'Manual purchase order and supplier reconciliation bottlenecks',
+        'Stock mismatches between physical retail shelves, warehouse sheets, and online product listings',
+        'Slow or confusing mobile websites causing shoppers to abandon inquiries or orders',
+        'Manual supplier orders and end-of-day sales reconciliation taking hours of staff time',
       ],
       howAfrinoveraHelps: [
-        'Responsive e-commerce and product catalog web platforms',
-        'Real-time multi-branch inventory and stock movement software',
-        'Reliable point-of-sale workstation support and branch connectivity',
+        'Create fast, mobile-first online catalogs and e-commerce storefronts tailored to your buyers',
+        'Implement real-time multi-branch inventory and supplier tracking software with role permissions',
+        'Keep checkout workstations, printers, and store Wi-Fi reliable through ongoing support and repair',
       ],
       recommendedServiceSlugs: ['web-development-design', 'software-solutions', 'computer-system-repair'],
       isPublished: true,
@@ -620,16 +630,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-gov',
       slug: 'government-public',
       name: 'Government & Public Institutions',
-      summary: 'Accessible public information portals, citizen service workflows, and resilient internal network infrastructure.',
+      summary: 'Public agencies need accessible digital information portals, transparent internal workflows, and properly segmented office networks.',
       challenges: [
-        'Legacy websites that fail accessibility or mobile usability requirements',
-        'Manual departmental document routing with limited audit visibility',
-        'Complex multi-office networking requiring strict traffic isolation',
+        'Legacy websites that are difficult to read on mobile phones or navigate in local languages',
+        'Paper-heavy internal approvals and citizen inquiry routing without clear tracking trails',
+        'Multi-department office networks lacking proper segmentation, labeling, and backup discipline',
       ],
       howAfrinoveraHelps: [
-        'WCAG-accessible multilingual portals with clean information architecture',
-        'Structured document workflow and role-based administrative tools',
-        'Enterprise switching, VLAN configuration, and backup architecture',
+        'Build clean, WCAG-accessible public portals supporting multilingual content and clear citizen guidance',
+        'Develop role-governed internal request, document tracking, and reporting systems',
+        'Design and deploy structured office LANs, VLAN segmentation, and resilient server backup plans',
       ],
       recommendedServiceSlugs: ['web-development-design', 'it-infrastructure-networking', 'technology-consulting-support'],
       isPublished: true,
@@ -638,16 +648,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-ngo',
       slug: 'ngos-nonprofits',
       name: 'NGOs & Nonprofit Organizations',
-      summary: 'Transparent stakeholder portals, program tracking databases, and dependable field-office IT support.',
+      summary: 'Community organizations and NGOs stretch every resource further when program reporting, stakeholder portals, and office IT stay dependable.',
       challenges: [
-        'Dispersed program data stored across disconnected spreadsheets',
-        'Tight technology budgets requiring practical, long-lasting architecture',
-        'Remote and hybrid teams needing reliable security awareness and support',
+        'Program metrics and beneficiary logs spread across disconnected offline spreadsheets',
+        'Limited IT budgets requiring practical, long-lasting tools instead of expensive licensing traps',
+        'Field and office teams needing clear cybersecurity habits and responsive remote tech support',
       ],
       howAfrinoveraHelps: [
-        'Impact and program reporting websites tailored for international donors',
-        'Custom relational databases for beneficiary and grant tracking',
-        'Cost-effective IT advisory, security hygiene, and computer maintenance',
+        'Publish credible, donor-ready websites showcasing programs, resources, and partnership channels',
+        'Build practical relational databases for program tracking, inventory, and internal accountability',
+        'Provide vendor-neutral technology consulting, workstation upkeep, and staff security awareness',
       ],
       recommendedServiceSlugs: ['technology-consulting-support', 'software-solutions', 'web-development-design'],
       isPublished: true,
@@ -656,16 +666,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-startups',
       slug: 'startups-entrepreneurs',
       name: 'Startups & Entrepreneurs',
-      summary: 'Modular MVPs, product UI/UX systems, and scalable API foundations designed to launch fast and grow cleanly.',
+      summary: 'Turn early product ideas into clean, launch-ready web platforms and maintainable APIs without wasting months on fragile prototypes.',
       challenges: [
-        'Turning product concepts into maintainable full-stack applications',
-        'Establishing credible brand identity for early customers and partners',
-        'Selecting practical technology stacks without over-engineering',
+        'Bridging the gap between a rough product idea and a reliable first version ready for real users',
+        'Making a strong first impression with early customers, partners, and accelerator reviewers',
+        'Avoiding over-complicated architecture that is costly to change after user feedback arrives',
       ],
       howAfrinoveraHelps: [
-        'Rapid custom web application & REST API engineering',
-        'Cohesive brand landing pages and responsive UI/UX design systems',
-        'Technical advisory for architecture, database modeling, and launch security',
+        'Engineer modular web applications and clean REST APIs ready to grow with your user base',
+        'Design sharp launch websites, product landing pages, and intuitive UI/UX flows',
+        'Advise founders on database design, realistic launch scoping, and essential security baselines',
       ],
       recommendedServiceSlugs: ['software-solutions', 'web-development-design', 'technology-consulting-support'],
       isPublished: true,
@@ -674,16 +684,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-smb',
       slug: 'small-medium-businesses',
       name: 'Small & Medium-Sized Businesses',
-      summary: 'End-to-end digital modernization—from your first corporate website and office network to business operations software.',
+      summary: 'Growing businesses move faster when their website, customer tracking, office computers, and Wi-Fi are handled by one reliable partner.',
       challenges: [
-        'Coordinating multiple unreliable freelancers for web, software, and repairs',
-        'Growing operational complexity outpacing manual billing and stock tracking',
-        'Recurring workstation slowdowns and office Wi-Fi instability',
+        'Relying on separate ad-hoc freelancers for your website, software fixes, and office computer repairs',
+        'Manual invoicing, customer follow-ups, and stock tracking breaking down as order volume grows',
+        'Slow laptops and unstable office Wi-Fi quietly draining hours from your team each week',
       ],
       howAfrinoveraHelps: [
-        'One accountable partner across websites, custom systems, and IT hardware',
-        'Tailored business and customer management software',
-        'Scheduled preventive IT maintenance and staff support plans',
+        'Act as your unified technology partner across web presence, custom tools, and hardware care',
+        'Build practical business management and CRM software aligned with how your team actually works',
+        'Keep laptops, desktops, and office networks healthy with scheduled preventive maintenance',
       ],
       recommendedServiceSlugs: ['web-development-design', 'computer-system-repair', 'technology-consulting-support'],
       isPublished: true,
@@ -692,16 +702,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-mfg',
       slug: 'manufacturing-logistics',
       name: 'Manufacturing & Logistics',
-      summary: 'Supply-chain visibility software, warehouse tracking, and rugged facility networking engineered for continuous operations.',
+      summary: 'Keep warehouses, production records, dispatch desks, and facility networks aligned with fewer blind spots and less operational downtime.',
       challenges: [
-        'Blind spots across raw materials, production batches, and dispatch schedules',
-        'Warehouse dead zones disrupting barcode and dispatch terminals',
-        'Hardware wear and lack of standardized local backup routines',
+        'Limited visibility across raw materials, warehouse stock transfers, and outbound dispatches',
+        'Large warehouse layouts suffering from Wi-Fi dead zones that interrupt scanners and dispatch PCs',
+        'Aging floor workstations and inconsistent local backups risking important operational logs',
       ],
       howAfrinoveraHelps: [
-        'Custom inventory, dispatch, and supplier operations platforms',
-        'High-coverage industrial Wi-Fi and structured cabling installations',
-        'Server configuration, automated backup planning, and fleet servicing',
+        'Develop custom inventory, procurement, and dispatch tracking software tailored to your workflow',
+        'Deploy high-coverage wireless access points, structured cabling, and segmented office/warehouse LANs',
+        'Establish local server configuration, backup verification routines, and proactive hardware care',
       ],
       recommendedServiceSlugs: ['software-solutions', 'it-infrastructure-networking', 'cybersecurity-solutions'],
       isPublished: true,
@@ -710,16 +720,16 @@ function createSeedIndustries(): IndustryRecord[] {
       id: 'ind-hospitality',
       slug: 'hospitality-tourism',
       name: 'Hospitality & Tourism',
-      summary: 'Multilingual booking-ready websites, isolated guest/staff Wi-Fi infrastructure, and dependable front-desk IT operations.',
+      summary: 'Deliver a welcoming digital booking experience for travelers while keeping guest Wi-Fi separate from reception and billing systems.',
       challenges: [
-        'Slow websites that fail to convert international travelers',
-        'Guest Wi-Fi sharing the same flat network as reception and billing PCs',
-        'Front-desk computer issues impacting guest check-in experience',
+        'Slow or outdated websites that miss inquiries from international travelers browsing on mobile',
+        'Guest smartphones sharing the exact same Wi-Fi network as reception, POS, and accounting computers',
+        'Front-desk computer crashes or printer issues slowing down guest check-in and billing',
       ],
       howAfrinoveraHelps: [
-        'Fast, multilingual hospitality websites with inquiry & booking flows',
-        'VLAN-isolated guest Wi-Fi and dependable property-wide access points',
-        'Rapid workstation repair, OS configuration, and ongoing IT care',
+        'Design fast, multilingual hospitality websites with clear room/tour inquiry and booking forms',
+        'Configure isolated guest Wi-Fi VLANs alongside dependable multi-floor wireless coverage',
+        'Support reception PCs, OS stability, and routine hardware maintenance so teams stay responsive',
       ],
       recommendedServiceSlugs: ['web-development-design', 'it-infrastructure-networking', 'computer-system-repair'],
       isPublished: true,
@@ -733,28 +743,42 @@ function createSeedFaqs(): FaqRecord[] {
       id: 'faq-global-1',
       category: 'General',
       question: { en: 'Who can work with AFRINOVERA Technologies?' },
-      answer: { en: 'We serve individuals, startups, SMEs, educational institutions, healthcare providers, NGOs, and international businesses across our six core service areas.' },
+      answer: { en: 'We work with individuals, startups, small and medium businesses, schools, healthcare clinics, NGOs, and international organizations across all six of our technology practice areas.' },
       isPublished: true,
     },
     {
       id: 'faq-global-2',
       category: 'Quotations & Tracking',
-      question: { en: 'How does the Request a Quote and Client Portal workflow work?' },
-      answer: { en: 'Every quotation request generates a unique reference number immediately. Once our engineering team prepares an itemized proposal in USD, ETB, or EUR, you can review, accept, or request clarification directly inside your /client portal.' },
+      question: { en: 'How do quotations and project tracking work after I submit a request?' },
+      answer: { en: 'Every quote submission receives an instant reference number. Once our team reviews your requirements and prepares an itemized proposal in USD, ETB, or EUR, you can review, accept, request revisions, and track project milestones inside the Client Portal.' },
       isPublished: true,
     },
     {
       id: 'faq-global-3',
       category: 'Cybersecurity',
       question: { en: 'What authorization is required for cybersecurity assessments?' },
-      answer: { en: 'Every security assessment, vulnerability review, or configuration audit requires explicit, verifiable authorization from the system or network owner before work begins.' },
+      answer: { en: 'AFRINOVERA Technologies only conducts security reviews, configuration audits, or authorized testing after receiving explicit, verifiable written authorization from the system or network owner.' },
       isPublished: true,
     },
     {
       id: 'faq-global-4',
       category: 'International Delivery',
-      question: { en: 'Do you collaborate with clients outside Ethiopia?' },
-      answer: { en: 'Yes. All forms, consultations, quotations, and project portals support international time zones, country calling codes, and multi-currency pricing.' },
+      question: { en: 'Do you support clients outside Ethiopia?' },
+      answer: { en: 'Yes. We collaborate internationally across time zones, offer online video and phone consultations, and prepare formal quotations in USD, ETB, or EUR.' },
+      isPublished: true,
+    },
+    {
+      id: 'faq-global-5',
+      category: 'Support & Maintenance',
+      question: { en: 'What happens after my website, software, or network is delivered?' },
+      answer: { en: 'You keep full visibility in your Client Portal, where you can download project deliverables, message our team, open priority support tickets, or arrange ongoing maintenance and security reviews.' },
+      isPublished: true,
+    },
+    {
+      id: 'faq-global-6',
+      category: 'Consultations',
+      question: { en: 'Can I book a consultation before requesting a full quotation?' },
+      answer: { en: 'Yes. If you are still shaping your requirements or comparing options, schedule a discovery consultation so our engineers and consultants can help clarify the right scope and next steps.' },
       isPublished: true,
     },
   ];
@@ -852,62 +876,62 @@ function createSeedDatabase(): AppDatabase {
           am: 'የድረ-ገጽ ልማት እና ዲዛይን',
         },
         summary: {
-          en: 'Corporate websites, e-commerce platforms, custom web applications, landing pages, UI/UX design, and performance optimization.',
+          en: 'Fast, mobile-ready corporate websites, online storefronts, custom web portals, and intuitive UI/UX built to turn visitors into confident customers.',
           om: 'Weebsaayitoota dhaabbilee, daldala elektirooniksii, fi appilikeeshinii weebii ammayyaa.',
           am: 'ዘመናዊ የድርጅት ድረ-ገጾች፣ የኢ-ኮሜርስ መድረኮች እና የድር መተግበሪያዎች።',
         },
         overview: {
-          en: 'We design and engineer responsive corporate websites, e-commerce platforms, custom web applications, and accessible UI/UX systems built for international clarity, speed, and ongoing maintainability.',
+          en: 'Your website is often the first conversation a customer or partner has with your organization. We design and build clear, responsive websites, online stores, and custom web applications that load quickly on every device and connect smoothly to your quotation and support workflows.',
           om: 'Weebsaayitoota saffisaa, mijataa fi appilikeeshinii weebii guutuu hojjenna.',
           am: 'ፈጣን፣ ተደራሽ እና ለፍለጋ ሞተሮች የተመቻቹ ድረ-ገጾችንና የድር መተግበሪያዎችን እንገነባለን።',
         },
         problemsAddressed: {
           en: [
-            'Slow, outdated websites that lose visitor credibility on smartphones and tablets',
-            'Poor search visibility and disconnected inquiry or quotation workflows',
-            'Rigid templates unable to scale into custom portals or international languages',
+            'Outdated or slow websites that lose customer trust on mobile phones and tablets',
+            'Unclear messaging and disconnected contact forms that fail to capture real leads',
+            'Rigid templates that cannot grow into multilingual pages, portals, or online catalogs',
           ],
         },
         solutionsOffered: {
           en: [
-            'Corporate & business website development',
-            'E-commerce website development & catalog architecture',
-            'Custom web application development & API integrations',
-            'Responsive website design, UI/UX design & landing page design',
-            'Website maintenance & website performance optimization',
+            'Corporate and organizational website design & full-stack development',
+            'E-commerce storefronts and structured product catalog systems',
+            'Custom web applications, interactive portals, and REST API integrations',
+            'Responsive UI/UX design systems and focused campaign landing pages',
+            'Ongoing website maintenance, accessibility checks, and speed optimization',
           ],
         },
         typicalUseCases: {
           en: [
-            'International corporate presence with multilingual support and lead capture',
-            'Custom customer-facing service portals and appointment booking sites',
-            'Online product catalogs and e-commerce ordering workflows',
+            'Multilingual corporate website with service pages, knowledge center, and quote intake',
+            'Custom customer-facing portal for appointments, documents, and status updates',
+            'Mobile-friendly online storefront connecting catalog listings to sales inquiries',
           ],
         },
         benefits: {
           en: [
-            'Responsive layouts verified across mobile, tablet, and desktop viewports',
-            'Semantic HTML, structured data, and fast loading for search discovery',
-            'Clean component design ready for future portal and business integrations',
+            'Tested across phones, tablets, and desktop screens for effortless navigation',
+            'Clean semantic structure and SEO metadata so buyers find you more easily',
+            'Maintainable codebase ready to evolve alongside your business',
           ],
         },
         relatedSlugs: ['software-solutions', 'cybersecurity-solutions', 'technology-consulting-support'],
         deliveryProcess: [
-          { step: 1, title: 'Discovery & Sitemap', description: 'Define audience, page hierarchy, and multilingual requirements.' },
-          { step: 2, title: 'UI/UX Design', description: 'Craft responsive layouts and accessible user journeys.' },
-          { step: 3, title: 'Full-Stack Build', description: 'Engineer frontend components, validated forms, and backend APIs.' },
-          { step: 4, title: 'QA, SEO & Maintenance', description: 'Verify performance, accessibility, and ongoing site updates.' },
+          { step: 1, title: 'Discovery & Sitemap', description: 'Clarify your audience, goals, language needs, and clear page structure.' },
+          { step: 2, title: 'UI/UX Design', description: 'Shape clean, readable layouts and approachable user journeys before coding.' },
+          { step: 3, title: 'Full-Stack Build', description: 'Build responsive interfaces, validated forms, and dependable backend APIs.' },
+          { step: 4, title: 'QA, Launch & Care', description: 'Verify mobile usability, search metadata, speed, and ongoing maintenance.' },
         ],
         faqs: [
           {
             id: 'faq-web-1',
-            question: { en: 'Can you support multiple languages and international visitors?' },
-            answer: { en: 'Yes. Our web architecture supports multilingual copy, global contact formatting, and clean SEO metadata.' },
+            question: { en: 'Can you build websites in multiple languages for international visitors?' },
+            answer: { en: 'Yes. We design clean multilingual structures supporting English, Afaan Oromo, Amharic, or additional languages with clear SEO metadata.' },
           },
           {
             id: 'faq-web-2',
-            question: { en: 'Do you provide website maintenance and performance optimization?' },
-            answer: { en: 'Yes. Clients can manage ongoing updates, speed optimization, and security reviews via our Client Portal.' },
+            question: { en: 'Do you provide website maintenance and performance optimization after launch?' },
+            answer: { en: 'Yes. Clients can arrange ongoing updates, speed tuning, content support, and security checks through our Client Portal.' },
           },
         ],
         isPublished: true,
@@ -922,54 +946,60 @@ function createSeedDatabase(): AppDatabase {
           am: 'የሶፍትዌር መፍትሄዎች',
         },
         summary: {
-          en: 'Custom software, business, inventory, school, and customer management systems, database applications, and API integration.',
+          en: 'Custom business, inventory, school, and customer management systems designed around your exact daily workflows instead of generic workarounds.',
           om: 'Sirna bulchiinsa daldalaa, kuusaa meeshaa, mana barumsaa fi appilikeeshinii moobaayilaa.',
           am: 'ብጁ የንግድ አስተዳደር ስርዓቶች፣ የእቃ ክምችት፣ የትምህርት ቤት ስርዓቶች እና የሞባይል መተግበሪያዎች።',
         },
         overview: {
-          en: 'Replace fragmented spreadsheets with secure, database-driven software engineered around your organization’s operational rules, permissions, and reporting needs.',
+          en: 'When spreadsheets and manual notebooks start slowing down approvals, inventory counts, or billing accuracy, custom software brings clarity. We engineer dependable, database-driven applications with clear staff roles, audit trails, and reporting built for your organization.',
         },
         problemsAddressed: {
           en: [
-            'Manual paper or spreadsheet tracking causing inventory losses and billing errors',
-            'Departments working in silos without unified executive reporting',
-            'Generic off-the-shelf tools that fail to match institutional workflows',
+            'Manual paper logs and conflicting spreadsheets causing inventory, fee, or billing errors',
+            'Separate teams operating in silos without unified dashboards or accountability',
+            'Off-the-shelf software forcing staff into awkward workarounds or recurring license bloat',
           ],
         },
         solutionsOffered: {
           en: [
-            'Custom software development tailored to domain workflows',
-            'Business management, inventory management & school management systems',
-            'Customer management (CRM) & database-driven applications',
-            'REST API development, third-party integration, and software upgrades',
+            'Custom web-based business operations and internal administration platforms',
+            'Multi-branch inventory, procurement, and supplier tracking systems',
+            'School management systems for admissions, attendance, grading, and fee tracking',
+            'Customer management (CRM) and database-backed service workflow software',
+            'API development, third-party system integration, and legacy software modernization',
           ],
         },
         typicalUseCases: {
           en: [
-            'Multi-branch stock control, procurement approvals, and supplier ledgers',
-            'School admissions, grading, attendance, and student fee management',
-            'Internal administrative consoles connecting staff roles and customer portals',
+            'Multi-branch stock control with low-stock alerts and manager approval workflows',
+            'School administration linking student records, academic terms, and fee ledgers',
+            'Role-governed staff consoles paired with an external client self-service portal',
           ],
         },
         benefits: {
           en: [
-            'Strict server-side role permissions and immutable audit trails',
-            'Relational data integrity with automated reporting accuracy',
-            'Modular codebase engineered for long-term maintenance and upgrades',
+            'Server-enforced role permissions so every user sees only what they should',
+            'Accurate relational records and timestamped activity history you can trust',
+            'Modular TypeScript and SQL architecture designed for clean future upgrades',
           ],
         },
         relatedSlugs: ['web-development-design', 'cybersecurity-solutions', 'technology-consulting-support'],
         deliveryProcess: [
-          { step: 1, title: 'Workflow Mapping', description: 'Document operational rules, approvals, and user roles.' },
-          { step: 2, title: 'Database Modeling', description: 'Design normalized relational schemas and access controls.' },
-          { step: 3, title: 'Iterative Engineering', description: 'Deliver tested modules with milestone tracking in the Client Portal.' },
-          { step: 4, title: 'Training & Upgrades', description: 'Train staff, migrate data cleanly, and maintain uptime.' },
+          { step: 1, title: 'Workflow Mapping', description: 'Understand your daily operations, staff roles, and reporting needs.' },
+          { step: 2, title: 'Database Modeling', description: 'Design clean relational data structures and role-based access rules.' },
+          { step: 3, title: 'Iterative Engineering', description: 'Deliver working milestones with transparent progress updates in your portal.' },
+          { step: 4, title: 'Onboarding & Upgrades', description: 'Migrate existing records cleanly, train your team, and support long-term use.' },
         ],
         faqs: [
           {
             id: 'faq-soft-1',
-            question: { en: 'Can existing spreadsheet records be imported into a new system?' },
-            answer: { en: 'Yes. We validate, clean, and migrate existing data into your relational database during onboarding.' },
+            question: { en: 'Can our existing spreadsheet records be imported into a new system?' },
+            answer: { en: 'Yes. We help clean, validate, and migrate your existing spreadsheet records into the new relational database during onboarding.' },
+          },
+          {
+            id: 'faq-soft-2',
+            question: { en: 'How do you control who can view or edit sensitive business data?' },
+            answer: { en: 'Every application uses server-side authentication and role-based permissions so managers, finance, staff, and clients only access authorized records.' },
           },
         ],
         isPublished: true,
@@ -984,54 +1014,60 @@ function createSeedDatabase(): AppDatabase {
           am: 'የሳይበር ደህንነት መፍትሄዎች',
         },
         summary: {
-          en: 'Owner-authorized security assessments, website security reviews, vulnerability management, configuration, and backup planning.',
+          en: 'Owner-authorized website and application security reviews, vulnerability prioritization, configuration hardening, backup planning, and staff awareness.',
           om: 'Sakatta’iinsa nageenya weebsaayitii, eegumsa daataa, karoora kuusaa fi leenjii hubannoo.',
           am: 'የተፈቀደ የድረ-ገጽ እና የመተግበሪያ ደህንነት ግምገማ፣ የኔትወርክ ጥበቃ እና የመረጃ ደህንነት ስልጠና።',
         },
         overview: {
-          en: 'Strengthen application and infrastructure resilience through practical, owner-authorized security reviews, configuration hardening, vulnerability management, and tested backup recovery planning.',
+          en: 'Practical cybersecurity starts with clear fundamentals—knowing where your websites, accounts, networks, and backups are exposed before an incident happens. Every security engagement at AFRINOVERA begins with formal written authorization from the verified system owner and focuses on actionable, understandable remediation.',
         },
         problemsAddressed: {
           en: [
-            'Exposed web vulnerabilities, weak access controls, or misconfigured services',
-            'Lack of structured vulnerability remediation and backup/recovery procedures',
-            'Staff exposure to phishing and avoidable operational security gaps',
+            'Exposed web forms, weak permission checks, or misconfigured servers creating avoidable risk',
+            'Absence of tested backup and recovery routines in case of hardware failure or ransomware',
+            'Employees lacking practical training to spot phishing links or unsafe credential habits',
           ],
         },
         solutionsOffered: {
           en: [
-            'Authorized security assessments & website security reviews',
-            'Vulnerability management & remediation prioritization',
-            'Application security guidance & basic security configuration',
-            'Security awareness support & backup and recovery planning',
+            'Owner-authorized website and web application security reviews',
+            'Vulnerability assessment, risk prioritization, and practical remediation guidance',
+            'Access control, HTTPS, and basic server/router security configuration hardening',
+            'Backup and disaster recovery planning with real restore verification',
+            'Practical cybersecurity awareness sessions for office teams and leadership',
           ],
         },
         typicalUseCases: {
           en: [
-            'Pre-launch security review of a corporate website or client portal',
-            'Hardening office routers, access policies, and automated backup schedules',
-            'Practical security hygiene workshops for non-technical office staff',
+            'Pre-launch security checklist and authorization review for a customer portal',
+            'Hardening office Wi-Fi, firewall rules, and automated encrypted backup schedules',
+            'Hands-on phishing and password-hygiene training for non-technical staff',
           ],
         },
         benefits: {
           en: [
-            '100% ethical compliance—written system-owner authorization verified first',
-            'Actionable remediation guidance written clearly for developers and IT staff',
-            'Lower operational risk of downtime, misconfiguration, and data loss',
+            'Strict ethical governance—verified written owner authorization required upfront',
+            'Clear, jargon-free findings prioritized by real business impact',
+            'Stronger continuity through verified backups and disciplined access controls',
           ],
         },
         relatedSlugs: ['web-development-design', 'it-infrastructure-networking', 'software-solutions'],
         deliveryProcess: [
-          { step: 1, title: 'Owner Authorization', description: 'Verify written owner consent and define safe review boundaries.' },
-          { step: 2, title: 'Security Review', description: 'Assess web controls, configurations, and backup readiness.' },
-          { step: 3, title: 'Prioritized Findings', description: 'Deliver clear risk notes and practical remediation steps.' },
-          { step: 4, title: 'Hardening & Awareness', description: 'Verify fixes, establish backups, and support staff training.' },
+          { step: 1, title: 'Owner Authorization', description: 'Confirm written owner consent and define exact authorized review scope.' },
+          { step: 2, title: 'Security Review', description: 'Examine access controls, web configurations, and backup preparedness.' },
+          { step: 3, title: 'Prioritized Findings', description: 'Deliver clear, practical remediation guidance ordered by severity.' },
+          { step: 4, title: 'Hardening & Training', description: 'Verify fixes, establish recovery checks, and brief your team.' },
         ],
         faqs: [
           {
             id: 'faq-cyber-1',
             question: { en: 'What authorization is required before any security assessment?' },
-            answer: { en: 'We require explicit written authorization from the verified system or network owner before performing any assessment or testing.' },
+            answer: { en: 'We require formal written confirmation from the verified system or network owner before performing any security review or authorized testing.' },
+          },
+          {
+            id: 'faq-cyber-2',
+            question: { en: 'Can small organizations benefit from a security review without a full-time IT team?' },
+            answer: { en: 'Yes. We write our recommendations in plain language and can work directly with your team to harden configurations, backups, and staff habits.' },
           },
         ],
         isPublished: true,
@@ -1046,54 +1082,60 @@ function createSeedDatabase(): AppDatabase {
           am: 'የኮምፒውተር እና የሲስተም ጥገና',
         },
         summary: {
-          en: 'Computer troubleshooting, hardware diagnostics, OS & software installation, system optimization, data backup, and upgrades.',
+          en: 'Transparent hardware diagnostics, SSD/RAM upgrades, operating system recovery, data-first backup assistance, and preventive workstation care.',
           om: 'Qorannoo haardiweerii, fe’umsa sirna hojii, fooyya’iinsa saffisaa fi suphaa kompiitaraa.',
           am: 'የሃርድዌር ምርመራ፣ የኦፕሬቲንግ ሲስተም እና ሶፍትዌር ጭነት፣ እና የኮምፒውተር ፍጥነት ማሻሻያ።',
         },
         overview: {
-          en: 'Keep personal laptops and organizational workstation fleets dependable, responsive, and backed up with transparent diagnostics and careful hardware servicing.',
+          en: 'Whether a personal laptop stops booting or an entire office fleet feels sluggish, reliable diagnostics save money and protect important work. We inspect hardware and software carefully, protect your files first, explain the issue clearly, and complete repairs or upgrades transparently.',
         },
         problemsAddressed: {
           en: [
-            'Sluggish computers slowing down daily productivity and team operations',
-            'Corrupted operating systems, driver conflicts, or failing storage drives',
-            'Risk of losing vital business files without safe pre-repair backup assistance',
+            'Slow startups, overheating fans, or sudden crashes interrupting important work',
+            'Corrupted operating systems, unstable drivers, or failing storage drives',
+            'Fear of losing valuable photos, accounting files, or documents during repairs',
           ],
         },
         solutionsOffered: {
           en: [
-            'Computer troubleshooting & hardware diagnostics',
-            'Operating system installation & licensed software installation',
-            'System optimization & preventive computer maintenance',
-            'Data backup assistance & hardware upgrade support (RAM, SSD, batteries)',
+            'Methodical hardware diagnostics and thermal/component inspection',
+            'Safe data backup assistance prior to operating system repair or reinstallation',
+            'Operating system installation, driver tuning, and licensed software setup',
+            'Targeted performance upgrades (NVMe SSD migration, RAM expansion, battery replacement)',
+            'Scheduled preventive maintenance for offices, clinics, and computer labs',
           ],
         },
         typicalUseCases: {
           en: [
-            'Upgrading office workstations to NVMe SSDs and fresh OS deployments',
-            'Rescuing and backing up critical user files prior to hardware service',
-            'Scheduled preventive maintenance for school labs or corporate offices',
+            'Revitalizing aging office laptops with fast SSD storage and clean OS setup',
+            'Safely backing up and recovering user folders from unstable systems',
+            'Quarterly preventive cleaning and health checks for school or corporate PCs',
           ],
         },
         benefits: {
           en: [
-            'Upfront diagnostic findings before parts or repair work begin',
-            'Data-first procedures prioritizing safe backup before OS changes',
-            'Extended hardware lifespan for individuals and office fleets',
+            'Clear diagnostic report and transparent pricing before any parts are replaced',
+            'Data-first workflow prioritizing safe file preservation at every step',
+            'Longer useful life for personal devices and organizational workstation fleets',
           ],
         },
         relatedSlugs: ['it-infrastructure-networking', 'cybersecurity-solutions', 'technology-consulting-support'],
         deliveryProcess: [
-          { step: 1, title: 'Diagnostics', description: 'Isolate hardware, thermal, storage, or software issues.' },
-          { step: 2, title: 'Clear Quotation', description: 'Approve repair scope and component upgrades transparently.' },
-          { step: 3, title: 'Backup & Service', description: 'Protect user data, service hardware, and configure OS/software.' },
-          { step: 4, title: 'Verification', description: 'Run stability and speed checks before handover.' },
+          { step: 1, title: 'Diagnostics', description: 'Inspect storage health, thermals, memory, and operating system errors.' },
+          { step: 2, title: 'Clear Quotation', description: 'Review findings and approve repair or upgrade costs before work starts.' },
+          { step: 3, title: 'Backup & Service', description: 'Safeguard important files, complete hardware/OS work, and tune settings.' },
+          { step: 4, title: 'Stability Testing', description: 'Verify speed, temperatures, and system reliability before handover.' },
         ],
         faqs: [
           {
             id: 'faq-repair-1',
-            question: { en: 'Do you support recurring maintenance for office computers?' },
-            answer: { en: 'Yes. Businesses and schools can arrange quarterly preventive diagnostics and optimization.' },
+            question: { en: 'Do you support recurring preventive maintenance for office computers?' },
+            answer: { en: 'Yes. Businesses, clinics, and schools can schedule quarterly health checks, cleaning, and optimization across all workstations.' },
+          },
+          {
+            id: 'faq-repair-2',
+            question: { en: 'How do you protect my files before reinstalling an operating system?' },
+            answer: { en: 'We prioritize inspecting drive health and assisting with a verified backup of your critical documents before making operating system changes.' },
           },
         ],
         isPublished: true,
@@ -1108,54 +1150,60 @@ function createSeedDatabase(): AppDatabase {
           am: 'የአይቲ መሰረተ ልማት እና ኔትወርኪንግ',
         },
         summary: {
-          en: 'Network installation, router & access point setup, LAN & Wi-Fi solutions, troubleshooting, server setup, and infrastructure audits.',
+          en: 'Dependable office LAN cabling, multi-floor Wi-Fi coverage, VLAN segmentation, local server setup, and clean network documentation.',
           om: 'Ijaarsa neetworkii, Wi-Fi dhaabbilee, qindaa’ina raawutaraa fi deeggarsa sarvarii.',
           am: 'የቢሮ ኔትወርክ ዝርጋታ፣ የዋይፋይ እና ራውተር ውቅር፣ የሰርቨር አስተዳደር እና ቀጣይነት ያለው ድጋፍ።',
         },
         overview: {
-          en: 'Design, install, and stabilize office LANs, multi-floor Wi-Fi coverage, routers, and local servers with documented topology and clean security segmentation.',
+          en: 'An unstable office network wastes hours every week. We design, cable, and configure clean office networks, multi-floor Wi-Fi, routers, and local file servers—with clear labeling, isolated guest access, and documentation your team can actually understand.',
         },
         problemsAddressed: {
           en: [
-            'Wi-Fi dead zones, frequent disconnects, and congested office switches',
-            'Unorganized cabling and flat networks mixing guest devices with internal servers',
-            'Unassessed infrastructure lacking clear documentation or maintenance routines',
+            'Wi-Fi dead zones, dropped video calls, and overloaded consumer routers',
+            'Tangled unlabeled cabling and flat networks mixing guest phones with internal servers',
+            'Infrastructure setups with no diagrams, backup power planning, or clear handover notes',
           ],
         },
         solutionsOffered: {
           en: [
-            'Network installation and configuration (structured LAN & cabling)',
-            'Router, switch & enterprise access point configuration',
-            'LAN and Wi-Fi solutions & rapid network troubleshooting',
-            'Server setup, maintenance, IT infrastructure assessment & network security config',
+            'Structured office LAN cabling, patch panels, and clean rack organization',
+            'Router, managed switch, and multi-access-point Wi-Fi design & setup',
+            'Guest vs. corporate VLAN segmentation and firewall policy configuration',
+            'Local server setup, file sharing permissions, and scheduled backup architecture',
+            'Troubleshooting, bandwidth optimization, and full infrastructure assessments',
           ],
         },
         typicalUseCases: {
           en: [
-            'New office buildouts requiring structured ports, patch panels, and Wi-Fi roaming',
-            'Reorganizing legacy office networks with VLANs separating guest and staff access',
-            'Setting up local file/application servers with documented maintenance plans',
+            'Setting up reliable wired and Wi-Fi connectivity for a new or expanding office',
+            'Separating guest, staff, and management traffic on existing hotel or school networks',
+            'Deploying a central office file server with structured folder permissions and backups',
           ],
         },
         benefits: {
           en: [
-            'Cleanly labeled racks and documented network diagrams',
-            'Consistent connectivity for cloud services, internal software, and VoIP',
-            'Isolated guest vs. corporate VLAN segments for stronger network hygiene',
+            'Labeled ports, tidy cabinets, and clear topology diagrams included on handover',
+            'Consistent speeds for cloud software, VoIP calls, and shared office printers',
+            'Reduced exposure by isolating visitor devices from sensitive business systems',
           ],
         },
         relatedSlugs: ['cybersecurity-solutions', 'computer-system-repair', 'technology-consulting-support'],
         deliveryProcess: [
-          { step: 1, title: 'Infrastructure Assessment', description: 'Survey floor plans, cabling paths, and bandwidth demands.' },
-          { step: 2, title: 'Architecture Design', description: 'Plan VLANs, IP addressing, access points, and server layout.' },
-          { step: 3, title: 'Deployment', description: 'Install structured cabling, routers, switches, Wi-Fi, and servers.' },
-          { step: 4, title: 'Testing & Handover', description: 'Validate throughput, failover, and deliver documentation.' },
+          { step: 1, title: 'Site & Load Survey', description: 'Assess floor layout, wall materials, user count, and bandwidth needs.' },
+          { step: 2, title: 'Topology Design', description: 'Plan cabling routes, access point placement, VLANs, and IP layout.' },
+          { step: 3, title: 'Clean Installation', description: 'Deploy structured cabling, switches, access points, and server configs.' },
+          { step: 4, title: 'Testing & Handover', description: 'Verify coverage, throughput, failover behavior, and deliver diagrams.' },
         ],
         faqs: [
           {
             id: 'faq-net-1',
-            question: { en: 'Can you troubleshoot and clean up an existing unstable office network?' },
-            answer: { en: 'Yes. We conduct an IT infrastructure assessment, isolate bottlenecks, and reconfigure switches/Wi-Fi cleanly.' },
+            question: { en: 'Can you troubleshoot and reorganize an existing messy office network?' },
+            answer: { en: 'Yes. We inspect your existing cabling, switches, and Wi-Fi coverage, resolve bottlenecks, label connections, and separate guest traffic cleanly.' },
+          },
+          {
+            id: 'faq-net-2',
+            question: { en: 'Do you provide documentation after setting up our network or server?' },
+            answer: { en: 'Yes. Every infrastructure engagement includes clear port/VLAN notes and operational handover documentation.' },
           },
         ],
         isPublished: true,
@@ -1170,54 +1218,59 @@ function createSeedDatabase(): AppDatabase {
           am: 'የቴክኖሎጂ አማካሪነት እና ድጋፍ',
         },
         summary: {
-          en: 'IT consulting, technology planning, digital transformation guidance, business IT assessments, recommendations, and ongoing care.',
+          en: 'Vendor-neutral IT planning, digital transformation roadmaps, build-vs-buy advisory, and ongoing Client Portal technical support.',
           om: 'Karoora teeknoloojii, jijjiirama dijitaalaa, leenjii teeknikaa fi deeggarsa IT itti fufiinsa qabu.',
           am: 'የአይቲ ስትራቴጂክ ምክር፣ የዲጂታል ትራንስፎርሜሽን አማካሪነት፣ የቴክኒክ ስልጠና እና ቀጣይ ድጋፍ።',
         },
         overview: {
-          en: 'Make grounded technology decisions with structured business technology assessments, practical digital transformation roadmaps, software/infrastructure recommendations, and ongoing support arrangements.',
+          en: 'Investing in the wrong software or hardware costs time and budget. We sit alongside founders, managers, and institutions to assess current systems, map practical digital improvements in clear phases, and provide ongoing technical guidance when you need a trusted engineering partner.',
         },
         problemsAddressed: {
           en: [
-            'Costly software or hardware purchases that fail to fit daily operations',
-            'Lack of a clear roadmap when modernizing manual processes',
-            'No dedicated technical advisor to review vendors, security, and scalability',
+            'Uncertainty over whether to customize software, adopt SaaS tools, or upgrade hardware',
+            'Digital transformation plans that stall because steps are too broad or unrealistic',
+            'Growing teams needing dependable technical support without hiring a large IT department',
           ],
         },
         solutionsOffered: {
           en: [
-            'IT consulting & strategic technology planning',
-            'Digital transformation guidance & business technology assessments',
-            'Software and infrastructure recommendations',
-            'Technical support & ongoing maintenance arrangements',
+            'Business IT assessments covering software, hardware, security, and workflows',
+            'Phased digital transformation roadmaps matched to real budgets and timelines',
+            'Objective build-vs-buy and vendor/architecture recommendations',
+            'Staff technical onboarding, workflow training, and ongoing portal support retainers',
           ],
         },
         typicalUseCases: {
           en: [
-            'Evaluating build-vs-buy options before investing in company software',
-            'Phased digital transformation planning for growing SMEs or NGOs',
-            'Retainer-based technical support and advisory for organizations without full-time IT',
+            'Comparing custom software vs. off-the-shelf systems before making a major investment',
+            'Creating a 6-month modernization plan for an expanding business or NGO',
+            'Setting up ongoing Client Portal ticketing and advisory support for daily operations',
           ],
         },
         benefits: {
           en: [
-            'Practical phased recommendations prioritized by operational impact',
-            'Vendor-neutral guidance focused on maintainability and total cost',
-            'Continuous support channel via our Client Portal ticketing system',
+            'Clear, plain-language recommendations prioritized by practical return',
+            'Vendor-neutral advice focused on reliability, security, and total ownership cost',
+            'Direct continuity from discovery consultation through implementation and support',
           ],
         },
         relatedSlugs: ['software-solutions', 'web-development-design', 'cybersecurity-solutions'],
         deliveryProcess: [
-          { step: 1, title: 'Technology Assessment', description: 'Review current software, hardware, network, and pain points.' },
-          { step: 2, title: 'Strategic Planning', description: 'Deliver prioritized recommendations and realistic milestones.' },
-          { step: 3, title: 'Guided Rollout', description: 'Coordinate software, infrastructure, and security execution.' },
-          { step: 4, title: 'Ongoing Support', description: 'Provide ongoing advisory and portal-tracked technical support.' },
+          { step: 1, title: 'Technology Audit', description: 'Review current software, hardware, networks, and team pain points.' },
+          { step: 2, title: 'Actionable Roadmap', description: 'Prioritize practical improvements with realistic cost and timeline estimates.' },
+          { step: 3, title: 'Guided Rollout', description: 'Support implementation across web, software, infrastructure, or security.' },
+          { step: 4, title: 'Ongoing Support', description: 'Provide continuous advisory and priority ticketing through the Client Portal.' },
         ],
         faqs: [
           {
             id: 'faq-cons-1',
-            question: { en: 'Can we book a consultation before starting a larger project?' },
-            answer: { en: 'Yes. Schedule an online, phone, or in-person consultation to review your goals and get clear recommendations.' },
+            question: { en: 'Can we book a consultation before committing to a larger build?' },
+            answer: { en: 'Yes. Schedule an online, phone, or in-person discovery consultation to discuss your goals and receive grounded recommendations first.' },
+          },
+          {
+            id: 'faq-cons-2',
+            question: { en: 'How does ongoing technical support work for organizations?' },
+            answer: { en: 'Clients can open and track support tickets directly inside the Client Portal or arrange scheduled monthly advisory and maintenance.' },
           },
         ],
         isPublished: true,
@@ -1357,14 +1410,14 @@ function createSeedDatabase(): AppDatabase {
           am: 'ማንኛውም የንግድ ድር መተግበሪያ ከመለቀቁ በፊት ሊኖሩት የሚገቡ አምስት የደህንነት መቆጣጠሪያዎች',
         },
         excerpt: {
-          en: 'From server-side authorization checks to strict file upload rules and backup verification, here is a grounded launch checklist.',
+          en: 'From server-side permission checks to file upload limits and backup restore drills, here is a plain-language launch checklist.',
         },
         content: {
-          en: 'Launching a business web application without foundational security hygiene creates avoidable operational risk.\n\n1. Enforce server-side authorization on every API route—never rely solely on hiding buttons in the frontend UI.\n\n2. Hash user credentials using modern salted algorithms such as Argon2id or scrypt, and keep all private secrets strictly in server environment variables.\n\n3. Validate every incoming request payload with strict schemas and parameterize all database queries.\n\n4. Restrict uploaded files by MIME type, size limit, and isolated storage keys.\n\n5. Test your backup restore procedure regularly—a backup that has never been restored is only an assumption.',
+          en: 'Launching a business web application without foundational security hygiene creates avoidable operational risk for your customers and staff.\n\n## 1. Enforce Authorization on the Server\nNever rely solely on hiding buttons or menu links in the browser. Every API endpoint must verify the signed-in user and confirm that they own or have permission to access the requested record.\n\n## 2. Protect Credentials & Secrets\nHash passwords using modern salted algorithms such as Argon2id or scrypt, and keep all session keys, API secrets, and database credentials strictly in server environment variables.\n\n## 3. Validate All Incoming Data\nTreat every form submission and query parameter as untrusted until validated against strict schemas on the server, and parameterize every database query.\n\n## 4. Restrict File Uploads\nLimit uploaded files by verified type, maximum file size, and isolated storage paths so unexpected scripts can never execute.\n\n## 5. Test Your Backup Restore Routine\nA backup that has never been restored is only an assumption. Schedule regular restore drills on a test environment so recovery time is predictable.',
         },
         tags: ['Cybersecurity', 'Web Architecture', 'Best Practices'],
         coverImageUrl: '/src/assets/images/insight_cybersecurity_1795542910195.jpg',
-        readTime: '4 min read',
+        readTime: '5 min read',
         status: 'PUBLISHED',
         isPublished: true,
         seoTitle: '5 Essential Web Application Security Controls | AFRINOVERA Technologies',
@@ -1383,10 +1436,10 @@ function createSeedDatabase(): AppDatabase {
           am: 'በማደግ ላይ ያሉ ድርጅቶች መቼ ከስፕሬድሺት ወደ ብጁ ሶፍትዌር መሸጋገር አለባቸው?',
         },
         excerpt: {
-          en: 'How structured relational databases, role permissions, and audit logs eliminate costly inventory and billing discrepancies.',
+          en: 'How structured relational databases, clear user roles, and activity logs eliminate costly inventory and billing discrepancies.',
         },
         content: {
-          en: 'Spreadsheets are wonderful for early-stage planning, but once multiple staff members edit stock levels, invoices, or student records simultaneously, version conflicts and silent formula errors quickly appear.\n\nMoving to a centralized web application backed by a relational database ensures every transaction is validated, timestamped, and linked to an authenticated user role. Leaders gain real-time accuracy without chasing weekly file attachments.',
+          en: 'Spreadsheets are wonderful for early-stage planning, but once multiple staff members edit stock levels, invoices, or student records at the same time, version conflicts and silent formula errors quickly appear.\n\n## Clear Warning Signs\n- Staff send files back and forth named "Final_v3_updated.xlsx".\n- Managers wait days to see accurate multi-branch stock or fee totals.\n- Accidental deletions cannot be traced back to a timestamped user action.\n\n## Why Centralized Business Software Helps\nMoving to a web application backed by a relational database ensures every update is validated, timestamped, and linked to an authenticated staff role. Leaders gain real-time visibility while keeping customer and financial records consistent.',
         },
         tags: ['Software Solutions', 'Databases', 'Digital Transformation'],
         coverImageUrl: '/src/assets/images/portfolio_software_platform_1795542909258.jpg',
@@ -1410,11 +1463,11 @@ function createSeedDatabase(): AppDatabase {
           en: 'A practical overview of VLAN segmentation, router rules, and structured cabling for dependable office connectivity.',
         },
         content: {
-          en: 'Many growing offices connect visitor smartphones, accounting workstations, printers, and internal servers onto a single flat Wi-Fi network.\n\nBy configuring dedicated VLANs and firewall policies between guest access, staff workstations, and server infrastructure, you dramatically limit lateral exposure while improving traffic prioritization for business-critical tools.',
+          en: 'Many growing offices connect visitor smartphones, accounting workstations, printers, and internal servers onto a single flat Wi-Fi network without isolation.\n\n## Practical Network Segmentation\nBy configuring separate VLANs and clear firewall policies between guest Wi-Fi, staff workstations, and server infrastructure, you dramatically reduce lateral exposure while prioritizing bandwidth for calls, cloud tools, and shared business systems.\n\n## Don’t Skip Documentation\nAlways label wall ports and patch panels clearly and keep an up-to-date diagram of routers, access points, and IP ranges so troubleshooting takes minutes instead of hours.',
         },
         tags: ['Networking', 'Infrastructure', 'Security'],
         coverImageUrl: '/src/assets/images/portfolio_network_infra_1795542909186.jpg',
-        readTime: '3 min read',
+        readTime: '4 min read',
         status: 'PUBLISHED',
         isPublished: true,
         publishedAt: '2026-10-24T09:00:00.000Z',
@@ -1434,7 +1487,7 @@ function createSeedDatabase(): AppDatabase {
           en: 'Thermal cleaning, storage health checks, driver stability, and pre-upgrade backup habits for busy teams.',
         },
         content: {
-          en: 'Most sudden workstation failures begin with silent warning signs: thermal throttling from dust buildup, near-full SSDs, or unpatched system drivers.\n\nScheduling quarterly inspections, keeping at least 20% free SSD capacity, and verifying backups before any OS update dramatically reduces unexpected downtime across office teams.',
+          en: 'Most sudden workstation failures begin with quiet warning signs: thermal throttling from dust buildup, nearly full SSDs, or outdated system drivers.\n\n## Quarterly Care Routine\n- Inspect cooling vents and fan airflow to prevent thermal throttling.\n- Keep at least 20% free SSD space to maintain write speed and longevity.\n- Verify an independent backup of critical folders before installing major operating system updates.\n\nConsistent preventive maintenance extends hardware life and keeps daily operations predictable.',
         },
         tags: ['Computer Maintenance', 'Guides & Tutorials', 'Hardware'],
         coverImageUrl: '/src/assets/images/hero_afrinovera_studio_1795542908967.jpg',
@@ -1442,6 +1495,54 @@ function createSeedDatabase(): AppDatabase {
         status: 'PUBLISHED',
         isPublished: true,
         publishedAt: '2026-10-15T09:00:00.000Z',
+      },
+      {
+        id: 'post-5',
+        slug: 'how-to-prepare-software-requirements-guide',
+        categorySlug: 'guides-tutorials',
+        categoryName: { en: 'Guides & Tutorials', om: 'Qajeelfamaa fi Barnoota', am: 'መመሪያዎች እና ትምህርቶች' },
+        authorName: 'AFRINOVERA Consulting Practice',
+        title: {
+          en: 'Step-by-Step Guide: How to Prepare Clear Requirements Before Requesting a Quotation',
+          om: 'Qajeelfama: Tilmaama Gatii Osoo Hin Gaafatin Dura Fedhii Pirojektii Qopheessuu',
+          am: 'መመሪያ፡ የዋጋ ግምት ከመጠየቅዎ በፊት የፕሮጀክት መስፈርቶችን እንዴት ማዘጋጀት ይቻላል?',
+        },
+        excerpt: {
+          en: 'A simple four-step tutorial for founders and managers to define goals, user roles, and timelines for faster, more accurate proposals.',
+        },
+        content: {
+          en: 'Clear requirements help engineering teams give you realistic timelines and honest pricing from the very first conversation.\n\n## Step 1: State the Core Problem\nSummarize what is slowing your team down today—for example, manual stock reconciliation or a website that does not work cleanly on mobile.\n\n## Step 2: List Every User Type\nWrite down who will use the system (customers, sales staff, managers, administrators) and what each group needs to do.\n\n## Step 3: Separate Must-Haves from Later Ideas\nFocus Phase 1 on features you need on launch day, and list secondary enhancements for Phase 2.\n\n## Step 4: Note Languages, Devices & Deadlines\nLet us know required languages, existing spreadsheets to migrate, and any target dates when submitting your Request a Quote form.',
+        },
+        tags: ['Guides & Tutorials', 'Project Planning', 'Quotations'],
+        coverImageUrl: '/src/assets/images/hero_afrinovera_studio_1795542908967.jpg',
+        readTime: '4 min read',
+        status: 'PUBLISHED',
+        isPublished: true,
+        publishedAt: '2026-11-18T09:00:00.000Z',
+      },
+      {
+        id: 'post-6',
+        slug: 'modern-business-website-clarity-insights',
+        categorySlug: 'technology-insights',
+        categoryName: { en: 'Technology Insights', om: 'Hubannoo Teeknoloojii', am: 'የቴክኖሎጂ ግንዛቤዎች' },
+        authorName: 'AFRINOVERA Web Practice',
+        title: {
+          en: 'What Makes Visitors Trust a Technology Website in the First 15 Seconds',
+          om: 'Maaltu Daawwattoota Weebsaayitii Teeknoloojii Sekondii 15 Keessatti Amansiisa?',
+          am: 'ጎብኚዎች በመጀመሪያዎቹ 15 ሰከንዶች ውስጥ የቴክኖሎጂ ድረ-ገጽን እንዲያምኑ የሚያደርገው ምንድን ነው?',
+        },
+        excerpt: {
+          en: 'Why plain language, transparent showcase labels, and fast mobile navigation outperform flashy buzzwords every time.',
+        },
+        content: {
+          en: 'Busy decision-makers rarely spend five minutes decoding vague slogans. Within the first screen, visitors look for three answers:\n\n## 1. Who Do You Help and What Problem Do You Solve?\nClear, customer-focused writing builds immediate trust far better than generic buzzwords.\n\n## 2. Can They Navigate Effortlessly on Mobile?\nReadable typography, generous touch targets, and crisp navigation prevent frustration when buyers browse from a phone.\n\n## 3. Are Your Claims Honest & Verifiable?\nClearly distinguishing internal prototypes from client engagements—and making it easy to request a quote or book a consultation—gives serious organizations confidence to reach out.',
+        },
+        tags: ['Technology Insights', 'Web Design', 'User Experience'],
+        coverImageUrl: '/src/assets/images/portfolio_software_platform_1795542909258.jpg',
+        readTime: '3 min read',
+        status: 'PUBLISHED',
+        isPublished: true,
+        publishedAt: '2026-11-22T09:00:00.000Z',
       },
     ],
     faqs: createSeedFaqs(),
@@ -1462,17 +1563,19 @@ let cachedDb: AppDatabase | null = null;
 
 export function getDb(): AppDatabase {
   if (cachedDb) return cachedDb;
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const storePath = getStorePath();
+  const dataDir = path.dirname(storePath);
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
   }
-  if (!fs.existsSync(STORE_PATH)) {
+  if (!fs.existsSync(storePath)) {
     const seed = createSeedDatabase();
-    fs.writeFileSync(STORE_PATH, JSON.stringify(seed, null, 2), 'utf8');
+    fs.writeFileSync(storePath, JSON.stringify(seed, null, 2), 'utf8');
     cachedDb = seed;
     return cachedDb;
   }
   try {
-    const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    const raw = fs.readFileSync(storePath, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AppDatabase>;
     const seed = createSeedDatabase();
     const rawProjects = Array.isArray(parsed.projects) && parsed.projects.length > 0 ? parsed.projects : seed.projects;
@@ -1540,20 +1643,22 @@ export function getDb(): AppDatabase {
     return cachedDb;
   } catch {
     const seed = createSeedDatabase();
-    fs.writeFileSync(STORE_PATH, JSON.stringify(seed, null, 2), 'utf8');
+    fs.writeFileSync(storePath, JSON.stringify(seed, null, 2), 'utf8');
     cachedDb = seed;
     return cachedDb;
   }
 }
 
 export function saveDb(db: AppDatabase): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const storePath = getStorePath();
+  const dataDir = path.dirname(storePath);
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
   }
   cachedDb = db;
-  const tmpPath = `${STORE_PATH}.tmp`;
+  const tmpPath = `${storePath}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(db, null, 2), 'utf8');
-  fs.renameSync(tmpPath, STORE_PATH);
+  fs.renameSync(tmpPath, storePath);
 }
 
 export function appendAuditLog(

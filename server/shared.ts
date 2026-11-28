@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
+import { RepositoryError } from './repositories/types.ts';
 import { rateLimitMiddleware } from './security.ts';
 import { ROLE_PERMISSIONS, type BlogPostRecord } from './store.ts';
 
@@ -36,6 +37,14 @@ export function isPostPubliclyVisible(post: BlogPostRecord): boolean {
     return new Date(post.scheduledFor).getTime() <= Date.now();
   }
   return false;
+}
+
+export function sendRepositoryError(res: Response, err: unknown, fallback = 'Operation failed'): Response {
+  if (err instanceof RepositoryError) {
+    return res.status(err.statusCode).json({ error: err.message });
+  }
+  console.error(fallback, err);
+  return res.status(500).json({ error: fallback });
 }
 
 export const authLimiter = rateLimitMiddleware(40, 15 * 60 * 1000);

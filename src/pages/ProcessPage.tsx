@@ -68,7 +68,7 @@ export function ProcessPage() {
       <PageHeroBanner
         eyebrow="How We Deliver"
         title="Our 8-Step Delivery Process"
-        description="Every project follows a structured eight-stage lifecycle from initial consultation through ongoing maintenance."
+        description="Every website, custom software build, security review, or office network follows a clear eight-step journey—so you always know what happens next and what you will receive."
       />
 
       <div className={`${SPACING.containerNarrow} ${SPACING.contentPadY} space-y-5`}>
@@ -84,7 +84,7 @@ export function ProcessPage() {
               <h2 className={`${TYPOGRAPHY.scale.cardTitle} text-navy-900`}>{item.title}</h2>
               <p className={`mt-2 ${TYPOGRAPHY.scale.body}`}>{item.desc}</p>
               <p className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" /> Output: {item.deliverable}
+                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" /> What you receive: {item.deliverable}
               </p>
             </div>
           </Card>
@@ -98,7 +98,7 @@ export function ProcessPage() {
           <div>
             <h3 className="text-xl font-bold">Ready to Begin Step 01?</h3>
             <p className="mt-1 text-sm text-slate-300">
-              Book an initial consultation or request an online quotation today.
+              Book an initial discovery call or share your project requirements for an itemized quotation.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-3 shrink-0">

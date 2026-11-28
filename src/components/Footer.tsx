@@ -58,14 +58,14 @@ export function Footer({
             <h4 className="text-sm font-semibold text-white mb-4">Company, Work & Portals</h4>
             <ul className="space-y-2 text-sm text-slate-400">
               {[
-                { label: 'Company Overview & Values', href: '/company' },
+                { label: 'About Us & Core Values', href: '/company' },
                 { label: 'Industries We Serve', href: '/industries' },
                 { label: 'Our Work & Demonstrations', href: '/portfolio' },
                 { label: 'Resources & Knowledge Center', href: '/resources' },
                 { label: 'Business & Partnerships', href: '/partnerships' },
                 { label: 'Careers & Internships', href: '/careers' },
-                { label: 'Client Portal (/client)', href: '/client' },
-                { label: 'Administration Console', href: '/admin' },
+                { label: 'Client Portal', href: '/client' },
+                { label: 'Staff & Admin Console', href: '/admin' },
               ].map((item) => (
                 <li key={item.href}>
                   <button type="button" onClick={() => navigate(item.href)} className="hover:text-white transition-colors text-left py-0.5">

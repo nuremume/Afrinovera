@@ -30,7 +30,7 @@ export function IndustriesDirectoryPage({
       <PageHeroBanner
         eyebrow="Sector Capabilities"
         title="Industries We Serve"
-        description="Practical web platforms, custom software, security reviews, and IT infrastructure adapted to the operational realities of ten key sectors."
+        description="Every sector has distinct operational realities, compliance needs, and daily bottlenecks. Explore how AFRINOVERA tailors software, websites, security, and IT infrastructure across ten core industries."
       />
 
       <div className={`${SPACING.container} ${SPACING.contentPadY}`}>
@@ -79,6 +79,25 @@ export function IndustriesDirectoryPage({
             ))}
           </div>
         )}
+
+        <Card variant="muted" padding="lg" className="mt-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="space-y-1 max-w-xl">
+            <h2 className="font-display text-lg font-bold text-navy-900">
+              Working in a Specialized Field?
+            </h2>
+            <p className={TYPOGRAPHY.scale.body}>
+              Even if your organization spans multiple sectors or unique workflows, our consulting team helps adapt the right digital tools to your daily operations.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Button onClick={() => navigate('/consultation')}>
+              Schedule a Discovery Call <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button variant="secondaryLight" onClick={() => navigate('/quote')}>
+              Request a Quotation
+            </Button>
+          </div>
+        </Card>
       </div>
     </div>
   );
@@ -208,6 +227,27 @@ export function IndustryDetailPage({
           </div>
         </section>
       )}
+
+      <section className={`bg-navy-900 ${SPACING.sectionY} text-white`}>
+        <div className={`${SPACING.container} flex flex-col sm:flex-row sm:items-center justify-between gap-6`}>
+          <div className="max-w-xl space-y-1.5">
+            <h2 className={TYPOGRAPHY.scale.sectionHeading}>
+              Need Technology Adapted for {industry.name}?
+            </h2>
+            <p className={TYPOGRAPHY.scale.leadDark}>
+              Speak with our team about your current tools, bottlenecks, and goals for a clear, itemized proposal.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Button onClick={() => navigate(`/quote?service=${industry.recommendedServiceSlugs[0] || 'software-solutions'}`)}>
+              Request Sector Quotation <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button variant="secondaryDark" onClick={() => navigate('/contact')}>
+              Contact Our Team
+            </Button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

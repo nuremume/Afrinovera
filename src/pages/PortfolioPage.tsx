@@ -22,6 +22,14 @@ function formatProjectTypeLabel(projectType: ProjectItem['projectType']) {
   return 'Authorized Client Project';
 }
 
+function formatProjectStatusLabel(status: string) {
+  return status
+    .toLowerCase()
+    .split('_')
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join(' ');
+}
+
 export function PortfolioPage({
   locale,
   projects,
@@ -79,7 +87,7 @@ export function PortfolioPage({
       <PageHeroBanner
         eyebrow="Our Work & Capabilities"
         title="Project Showcases & Prototypes"
-        description="Internal engineering demonstrations, concept architectures, and client implementations published only with explicit display authorization."
+        description="Explore reference blueprints and concept prototypes created by our engineering team, alongside real client implementations published only with explicit display permission."
       />
 
       <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -272,7 +280,7 @@ export function PortfolioPage({
               <div>
                 <p className={UI.labelCompact}>Completion Status</p>
                 <p className="mt-1.5 text-sm font-medium text-navy-900">
-                  {activeProject.status.replace(/_/g, ' ')} ({activeProject.progressPercent}%)
+                  {formatProjectStatusLabel(activeProject.status)} ({activeProject.progressPercent}%)
                 </p>
               </div>
             </div>
