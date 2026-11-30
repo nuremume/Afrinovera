@@ -30,6 +30,23 @@ export default defineConfig(() => {
           }
         },
       },
+      ...(process.env.DISABLE_HMR === 'true'
+        ? [
+            {
+              name: 'disable-vite-client-ws-when-hmr-off',
+              apply: 'serve' as const,
+              transform(code: string, id: string) {
+                const normalizedId = id.replace(/\\/g, '/');
+                if (normalizedId.endsWith('/vite/dist/client/client.mjs')) {
+                  return code.replace(
+                    'transport.connect(createHMRHandler(handleMessage));',
+                    '/* Vite HMR WebSocket disabled via DISABLE_HMR=true */'
+                  );
+                }
+              },
+            },
+          ]
+        : []),
     ],
     resolve: {
       alias: {
@@ -40,6 +57,8 @@ export default defineConfig(() => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
+      // In Vite 8, hmr: false alone does not disable server.ws or @vite/client WS attempts.
+      ...(process.env.DISABLE_HMR === 'true' ? { ws: false as const } : {}),
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
