@@ -43,11 +43,11 @@ export function ClientNotificationsTab({
             <div key={n.id} className="py-3 flex items-start justify-between gap-3 text-sm">
               <div>
                 <p className="font-semibold text-navy-900">
-                  {n.title} {!n.isRead && <span className="ml-2 text-xs text-blue-700">(Unread)</span>}
+                  {n.title} {!n.isRead && <span className="ms-2 text-xs text-blue-700">(Unread)</span>}
                 </p>
                 <p className="text-[var(--color-ink-secondary)]">{n.message}</p>
               </div>
-              <span className="font-mono text-xs tabular-nums text-slate-400 shrink-0">
+              <span dir="ltr" className="font-mono text-xs tabular-nums text-slate-400 shrink-0">
                 {new Date(n.createdAt).toLocaleString()}
               </span>
             </div>

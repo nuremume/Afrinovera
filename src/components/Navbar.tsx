@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import type { BlogPostItem, FaqItem, IndustryItem, Locale, ProjectItem, ServiceItem } from '../types';
 import { pickText, t } from '../i18n/translations';
+import { getLocalizedIndustry } from '../i18n/industries';
+import { SUPPORTED_LOCALES } from '../lib/locale';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -20,6 +22,7 @@ import {
   searchPlatformIndex,
   type SearchResultItem,
 } from '../lib/searchIndex';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
   const trimmed = query.trim();
@@ -173,31 +176,33 @@ export function Navbar({
       >
         {!trimmed ? (
           <div className="p-3 space-y-1">
-            <p className="px-2.5 py-1 text-xs font-semibold text-slate-500">Quick Navigation</p>
+            <p className="px-2.5 py-1 text-xs font-semibold text-slate-500">
+              {t(locale, 'nav.quickNav')}
+            </p>
             {[
-              { label: 'Explore 6 Technology Services', meta: 'Services', href: '/services' },
-              { label: 'Browse 10 Industries We Serve', meta: 'Industries', href: '/industries' },
-              { label: 'View Demonstration Showcases', meta: 'Our Work', href: '/portfolio' },
-              { label: 'Resources & Knowledge Center', meta: 'Resources', href: '/resources' },
-              { label: 'Request a Project Quotation', meta: 'Quote', href: '/quote' },
+              { label: t(locale, 'nav.quickServices'), meta: t(locale, 'nav.services'), href: '/services' },
+              { label: t(locale, 'nav.quickIndustries'), meta: t(locale, 'nav.industries'), href: '/industries' },
+              { label: t(locale, 'nav.quickWork'), meta: t(locale, 'nav.work'), href: '/portfolio' },
+              { label: t(locale, 'nav.quickResources'), meta: t(locale, 'nav.resources'), href: '/resources' },
+              { label: t(locale, 'nav.quickQuote'), meta: t(locale, 'nav.quote'), href: '/quote' },
             ].map((quick) => (
               <button
                 key={quick.href}
                 type="button"
                 onClick={() => handleNav(quick.href)}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 hover:text-navy-900"
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm text-slate-700 hover:bg-slate-50 hover:text-navy-900"
               >
                 <span className="font-medium">{quick.label}</span>
-                <span className="text-xs text-slate-400">{quick.meta}</span>
+                <span className="text-xs text-slate-400 shrink-0">{quick.meta}</span>
               </button>
             ))}
           </div>
         ) : results.length === 0 ? (
           <div className="p-5 text-center space-y-2">
-            <p className="text-sm font-medium text-navy-900">No results for “{trimmed}”</p>
-            <p className="text-xs text-slate-500">
-              Try searching a service, industry, portfolio showcase, or resource topic.
+            <p className="text-sm font-medium text-navy-900">
+              {t(locale, 'nav.noResultsPrefix')} “{trimmed}”
             </p>
+            <p className="text-xs text-slate-500">{t(locale, 'nav.noResultsHint')}</p>
           </div>
         ) : (
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
@@ -211,7 +216,7 @@ export function Navbar({
                   aria-selected={isSelected}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => handleSelectResult(item)}
-                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-start transition-colors ${
                     isSelected ? 'bg-slate-50' : 'bg-white hover:bg-slate-50'
                   }`}
                 >
@@ -229,7 +234,7 @@ export function Navbar({
                       <HighlightMatch text={item.subtitle} query={trimmed} />
                     </p>
                   </div>
-                  <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-slate-400 rtl:rotate-180" />
                 </button>
               );
             })}
@@ -241,24 +246,28 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-sm">
-      <div className={`flex h-16 items-center justify-between gap-4 ${SPACING.container}`}>
-        {/* Zone 1: Single-line Brand Wordmark */}
+      <div className={`flex h-16 items-center justify-between gap-3 ${SPACING.container}`}>
+        {/* Zone 1: Brand Lockup */}
         <button
           type="button"
           onClick={() => handleNav('/')}
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left"
+          dir="ltr"
+          className="flex items-center whitespace-nowrap shrink-0 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-md"
+          aria-label="AFRINOVERA Technologies Home"
         >
-          <img src="/favicon.svg" alt="" className="h-8 w-8 rounded-lg shrink-0" referrerPolicy="no-referrer" />
-          <span className="font-display text-lg font-extrabold tracking-tight text-navy-900">
-            AFRINOVERA
-          </span>
+          <img
+            src="/brand/logo-light.svg"
+            alt="AFRINOVERA Technologies"
+            className="h-9 w-auto shrink-0"
+            referrerPolicy="no-referrer"
+          />
         </button>
 
         {/* Zone 2: Organized 6-item Navigation Bar with Dropdown Menus */}
         <nav
           ref={navWrapperRef}
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-3 lg:gap-5 text-sm font-medium text-slate-600"
+          className="hidden md:flex items-center gap-3 lg:gap-4 text-sm font-medium text-slate-600"
         >
           <button
             type="button"
@@ -279,7 +288,12 @@ export function Navbar({
               aria-expanded={openMenu === 'company'}
               onClick={() => setOpenMenu((m) => (m === 'company' ? null : 'company'))}
               className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-                path.startsWith('/company') || path === '/about' || path === '/business' || path === '/partnerships' || path === '/careers' || path === '/contact'
+                path.startsWith('/company') ||
+                path === '/about' ||
+                path === '/business' ||
+                path === '/partnerships' ||
+                path === '/careers' ||
+                path === '/contact'
                   ? 'border-blue-700 text-navy-900 font-semibold'
                   : 'border-transparent hover:text-navy-900'
               }`}
@@ -288,24 +302,24 @@ export function Navbar({
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {openMenu === 'company' && (
-              <div className={`absolute left-0 top-10 z-50 w-72 p-2 ${UI.surfaceCard} shadow-xl`}>
+              <div className={`absolute start-0 top-10 z-50 w-72 p-2 ${UI.surfaceCard} shadow-xl`}>
                 <div className="grid gap-0.5 text-sm">
                   {[
-                    { label: 'About Us & Our Story', href: '/company/story' },
-                    { label: 'Vision, Mission & Core Values', href: '/company/vision-mission' },
-                    { label: 'Our Approach & Why Choose Us', href: '/company/approach' },
-                    { label: 'Governance, Quality & Security', href: '/company/governance' },
-                    { label: 'Download Company Profile', href: '/company/profile' },
-                    { label: 'Business Solutions', href: '/business' },
-                    { label: 'Partnership Opportunities', href: '/partnerships' },
-                    { label: 'Careers & Internships', href: '/careers' },
-                    { label: 'Contact AFRINOVERA', href: '/contact' },
+                    { label: t(locale, 'nav.companyStory'), href: '/company/story' },
+                    { label: t(locale, 'nav.companyVision'), href: '/company/vision-mission' },
+                    { label: t(locale, 'nav.companyApproach'), href: '/company/approach' },
+                    { label: t(locale, 'nav.companyGovernance'), href: '/company/governance' },
+                    { label: t(locale, 'nav.companyProfile'), href: '/company/profile' },
+                    { label: t(locale, 'nav.business'), href: '/business' },
+                    { label: t(locale, 'nav.partnerships'), href: '/partnerships' },
+                    { label: t(locale, 'nav.careers'), href: '/careers' },
+                    { label: t(locale, 'nav.contact'), href: '/contact' },
                   ].map((sub) => (
                     <button
                       key={sub.href}
                       type="button"
                       onClick={() => handleNav(sub.href)}
-                      className="rounded-md px-3 py-2 text-left text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
+                      className="rounded-md px-3 py-2 text-start text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
                     >
                       {sub.label}
                     </button>
@@ -331,13 +345,13 @@ export function Navbar({
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {openMenu === 'services' && (
-              <div className={`absolute left-0 top-10 z-50 w-80 p-2 ${UI.surfaceCard} shadow-xl`}>
+              <div className={`absolute start-0 top-10 z-50 w-80 p-2 ${UI.surfaceCard} shadow-xl`}>
                 <button
                   type="button"
                   onClick={() => handleNav('/services')}
-                  className="mb-1 w-full rounded-md bg-[var(--color-surface-muted)] px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50"
+                  className="mb-1 w-full rounded-md bg-[var(--color-surface-muted)] px-3 py-2 text-start text-xs font-bold text-blue-700 hover:bg-blue-50"
                 >
-                  View All 6 Services Overview
+                  {t(locale, 'nav.allServicesOverview')}
                 </button>
                 <div className="grid gap-0.5 text-sm">
                   {services.map((svc) => (
@@ -345,7 +359,7 @@ export function Navbar({
                       key={svc.slug}
                       type="button"
                       onClick={() => handleNav(`/services/${svc.slug}`)}
-                      className="rounded-md px-3 py-2 text-left text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
+                      className="rounded-md px-3 py-2 text-start text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
                     >
                       {pickText(svc.title, locale)}
                     </button>
@@ -371,13 +385,13 @@ export function Navbar({
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {openMenu === 'industries' && (
-              <div className={`absolute left-0 top-10 z-50 w-80 p-2 ${UI.surfaceCard} shadow-xl`}>
+              <div className={`absolute start-0 top-10 z-50 w-80 p-2 ${UI.surfaceCard} shadow-xl`}>
                 <button
                   type="button"
                   onClick={() => handleNav('/industries')}
-                  className="mb-1 w-full rounded-md bg-[var(--color-surface-muted)] px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50"
+                  className="mb-1 w-full rounded-md bg-[var(--color-surface-muted)] px-3 py-2 text-start text-xs font-bold text-blue-700 hover:bg-blue-50"
                 >
-                  All 10 Industries Directory
+                  {t(locale, 'nav.allIndustriesDirectory')}
                 </button>
                 <div className="max-h-72 overflow-y-auto grid gap-0.5 text-sm">
                   {industries.map((ind) => (
@@ -385,9 +399,9 @@ export function Navbar({
                       key={ind.slug}
                       type="button"
                       onClick={() => handleNav(`/industries/${ind.slug}`)}
-                      className="rounded-md px-3 py-1.5 text-left text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
+                      className="rounded-md px-3 py-1.5 text-start text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
                     >
-                      {ind.name}
+                      {getLocalizedIndustry(ind, locale).name}
                     </button>
                   ))}
                 </div>
@@ -402,7 +416,10 @@ export function Navbar({
               aria-expanded={openMenu === 'resources'}
               onClick={() => setOpenMenu((m) => (m === 'resources' ? null : 'resources'))}
               className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-                path.startsWith('/portfolio') || path.startsWith('/resources') || path.startsWith('/insights') || path.startsWith('/process')
+                path.startsWith('/portfolio') ||
+                path.startsWith('/resources') ||
+                path.startsWith('/insights') ||
+                path.startsWith('/process')
                   ? 'border-blue-700 text-navy-900 font-semibold'
                   : 'border-transparent hover:text-navy-900'
               }`}
@@ -411,20 +428,20 @@ export function Navbar({
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
             {openMenu === 'resources' && (
-              <div className={`absolute left-0 top-10 z-50 w-72 p-2 ${UI.surfaceCard} shadow-xl`}>
+              <div className={`absolute start-0 top-10 z-50 w-72 p-2 ${UI.surfaceCard} shadow-xl`}>
                 <div className="grid gap-0.5 text-sm">
                   {[
-                    { label: 'Our Work & Demonstrations', href: '/portfolio' },
-                    { label: 'Resources & Knowledge Center', href: '/resources' },
-                    { label: '8-Step Delivery Process', href: '/process' },
-                    { label: 'Request a Consultation', href: '/consultation' },
-                    { label: 'Frequently Asked Questions', href: '/resources#faqs' },
+                    { label: t(locale, 'nav.workDemo'), href: '/portfolio' },
+                    { label: t(locale, 'nav.quickResources'), href: '/resources' },
+                    { label: t(locale, 'nav.process8Step'), href: '/process' },
+                    { label: t(locale, 'nav.consultation'), href: '/consultation' },
+                    { label: t(locale, 'nav.faqs'), href: '/resources#faqs' },
                   ].map((sub) => (
                     <button
                       key={sub.href}
                       type="button"
                       onClick={() => handleNav(sub.href)}
-                      className="rounded-md px-3 py-2 text-left text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
+                      className="rounded-md px-3 py-2 text-start text-slate-700 hover:bg-[var(--color-surface-muted)] hover:text-navy-900"
                     >
                       {sub.label}
                     </button>
@@ -447,11 +464,11 @@ export function Navbar({
           </button>
         </nav>
 
-        {/* Zone 3: Searchable Interface + Primary CTA */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Searchable Interface + Unified 4-Language Switcher + Primary CTA */}
+        <div className="flex items-center gap-2 shrink-0">
           <div ref={searchContainerRef} className="relative hidden lg:block">
             <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute start-3 h-4 w-4 text-slate-400" />
               <input
                 ref={desktopInputRef}
                 type="search"
@@ -462,9 +479,9 @@ export function Navbar({
                   setSearchFocused(true);
                 }}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Search services, industries, posts..."
-                aria-label="Search services, industries, portfolio, and resources"
-                className="h-9 w-48 xl:w-60 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] pl-9 pr-8 text-xs text-[var(--color-ink-primary)] placeholder-slate-400 transition-colors focus:border-blue-600 focus:bg-[var(--color-surface)] focus:outline-none"
+                placeholder={t(locale, 'nav.searchPlaceholder')}
+                aria-label={t(locale, 'nav.searchPlaceholder')}
+                className="h-10 w-44 xl:w-52 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] ps-9 pe-8 text-xs text-[var(--color-ink-primary)] placeholder-slate-400 transition-colors focus:border-blue-600 focus:bg-[var(--color-surface)] focus:outline-none"
               />
               {searchQuery ? (
                 <button
@@ -474,23 +491,33 @@ export function Navbar({
                     desktopInputRef.current?.focus();
                   }}
                   aria-label="Clear search"
-                  className="absolute right-2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+                  className="absolute end-2 rounded p-0.5 text-slate-400 hover:text-slate-700"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute right-2.5 hidden xl:inline-block font-mono text-[10px] text-slate-400">
+                <kbd
+                  dir="ltr"
+                  className="pointer-events-none absolute end-2.5 hidden xl:inline-block font-mono text-[10px] text-slate-400"
+                >
                   ⌘K
                 </kbd>
               )}
             </div>
 
             {searchFocused && (
-              <div className="absolute right-0 top-11 z-50 w-[min(26rem,calc(100vw-2rem))] max-h-[calc(100dvh-5rem)]">
+              <div className="absolute end-0 top-11 z-50 w-[min(26rem,calc(100vw-2rem))] max-h-[calc(100dvh-5rem)]">
                 {renderResultsDropdown()}
               </div>
             )}
           </div>
+
+          <LanguageSwitcher
+            locale={locale}
+            onLocaleChange={onLocaleChange}
+            variant="light"
+            align="end"
+          />
 
           <button
             type="button"
@@ -503,7 +530,7 @@ export function Navbar({
               });
             }}
             aria-label="Toggle platform search"
-            className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+            className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
           >
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
@@ -511,7 +538,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => handleNav('/quote')}
-            className="hidden sm:inline-flex min-h-[40px] items-center justify-center rounded-[var(--radius-control)] bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex min-h-[40px] items-center justify-center rounded-[var(--radius-control)] bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0"
           >
             {t(locale, 'nav.quote')}
           </button>
@@ -522,7 +549,7 @@ export function Navbar({
               setMobileSearchOpen(false);
               setMobileOpen((prev) => !prev);
             }}
-            className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -535,23 +562,23 @@ export function Navbar({
         <div className="lg:hidden border-t border-slate-200 bg-slate-50 px-4 py-3">
           <div className="mx-auto max-w-3xl space-y-2.5">
             <div className="relative flex items-center">
-              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute start-3 h-4 w-4 text-slate-400" />
               <input
                 ref={mobileInputRef}
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Search services, industries, resources..."
-                aria-label="Search platform"
-                className={`${UI.input} pl-9 pr-9`}
+                placeholder={t(locale, 'nav.searchPlaceholderMobile')}
+                aria-label={t(locale, 'nav.searchPlaceholderMobile')}
+                className={`${UI.input} ps-9 pe-9`}
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2.5 rounded p-1 text-slate-400 hover:text-slate-700"
+                  className="absolute end-2.5 rounded p-1 text-slate-400 hover:text-slate-700"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -566,40 +593,41 @@ export function Navbar({
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-1.5 max-h-[80dvh] overflow-y-auto">
           {[
-            { label: 'Home', href: '/' },
-            { label: 'Company & Overview', href: '/company' },
-            { label: 'Services (6 Practice Areas)', href: '/services' },
-            { label: 'Industries We Serve (10 Sectors)', href: '/industries' },
-            { label: 'Our Work & Demonstrations', href: '/portfolio' },
-            { label: 'Resources & Knowledge Center', href: '/resources' },
-            { label: 'Business & Partnerships', href: '/business' },
-            { label: 'Careers & Internships', href: '/careers' },
-            { label: 'Contact Us', href: '/contact' },
-            { label: 'Client Portal', href: '/client' },
+            { label: t(locale, 'nav.home'), href: '/' },
+            { label: t(locale, 'nav.mobileCompany'), href: '/company' },
+            { label: t(locale, 'nav.mobileServices'), href: '/services' },
+            { label: t(locale, 'nav.mobileIndustries'), href: '/industries' },
+            { label: t(locale, 'nav.workDemo'), href: '/portfolio' },
+            { label: t(locale, 'nav.quickResources'), href: '/resources' },
+            { label: t(locale, 'nav.mobileBusiness'), href: '/business' },
+            { label: t(locale, 'nav.careers'), href: '/careers' },
+            { label: t(locale, 'nav.mobileContact'), href: '/contact' },
+            { label: t(locale, 'nav.portal'), href: '/client' },
           ].map((item) => (
             <button
               key={item.href}
               type="button"
               onClick={() => handleNav(item.href)}
-              className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-start text-sm font-medium text-slate-800 hover:bg-slate-50"
             >
-              {item.label}
+              <span>{item.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-slate-400 rtl:rotate-180" />
             </button>
           ))}
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-            <span className={TYPOGRAPHY.scale.meta}>Language</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+            <span className={TYPOGRAPHY.scale.meta}>{t(locale, 'nav.language')}</span>
             <div className="flex items-center gap-1 rounded-[var(--radius-control)] bg-[var(--color-surface-subtle)] p-1">
-              {(['en', 'om', 'am'] as Locale[]).map((l) => (
+              {SUPPORTED_LOCALES.map((loc) => (
                 <button
-                  key={l}
+                  key={loc.code}
                   type="button"
-                  onClick={() => onLocaleChange(l)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase ${
-                    locale === l ? UI.tabActive : 'text-slate-600'
+                  onClick={() => onLocaleChange(loc.code)}
+                  className={`min-h-[34px] rounded-md px-2.5 py-1 text-xs font-semibold ${
+                    locale === loc.code ? UI.tabActive : 'text-slate-600'
                   }`}
                 >
-                  {l}
+                  <span dir="ltr">{loc.shortLabel}</span>
                 </button>
               ))}
             </div>

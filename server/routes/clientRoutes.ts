@@ -3,13 +3,7 @@ import { z } from 'zod';
 import { getRepositories, type AfrinoveraRepositories } from '../repositories/index.ts';
 import { authenticate } from '../security.ts';
 import { sendRepositoryError, validateBody } from '../shared.ts';
-
-function escapeHtml(input: string): string {
-  return String(input).replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch)
-  );
-}
+import { buildProjectDeliverableHtml, buildQuotationDocumentHtml } from '../utils/documentTemplates.ts';
 
 export function createClientRouter(repos: AfrinoveraRepositories = getRepositories()): Router {
   const router = Router();
@@ -88,24 +82,8 @@ export function createClientRouter(repos: AfrinoveraRepositories = getRepositori
   router.get('/quotations/:id/document', (req, res) => {
     try {
       const quote = repos.client.getAuthorizedQuotation(String(req.params.id), req.auth!);
-      const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(quote.referenceNumber)} — AFRINOVERA Quotation</title>
-<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:40px auto;padding:0 20px;color:#071426}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border-bottom:1px solid #dce4ee;padding:10px;text-align:left}th.num,td.num{text-align:right;font-family:monospace}.meta{color:#475569;font-size:14px}.total{font-size:18px;font-weight:700}</style></head>
-<body>
-<h1>AFRINOVERA Technologies — Official Quotation</h1>
-<p class="meta">Reference: <strong>${escapeHtml(quote.referenceNumber)}</strong> | Status: <strong>${escapeHtml(quote.status)}</strong> | Issued: ${escapeHtml(new Date(quote.createdAt).toUTCString())}</p>
-<p class="meta">Client: ${escapeHtml(quote.clientEmail || 'Authorized Client')}${quote.validUntil ? ` | Valid Until: ${escapeHtml(quote.validUntil)}` : ''}</p>
-<h2>${escapeHtml(quote.title)}</h2>
-<table><thead><tr><th>Deliverable Description</th><th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Total (${escapeHtml(quote.currency)})</th></tr></thead>
-<tbody>
-${quote.items.map((it) => `<tr><td>${escapeHtml(it.description)}</td><td class="num">${it.quantity}</td><td class="num">${it.unitPrice.toFixed(2)}</td><td class="num">${it.lineTotal.toFixed(2)}</td></tr>`).join('')}
-</tbody></table>
-<p>Subtotal: ${escapeHtml(quote.currency)} ${quote.subtotal.toFixed(2)}</p>
-<p>Tax: ${escapeHtml(quote.currency)} ${quote.taxAmount.toFixed(2)} | Discount: ${escapeHtml(quote.currency)} ${quote.discountAmount.toFixed(2)}</p>
-<p class="total">Total: ${escapeHtml(quote.currency)} ${quote.totalAmount.toFixed(2)}</p>
-${quote.notes ? `<p><strong>Terms & Schedule:</strong> ${escapeHtml(quote.notes)}</p>` : ''}
-${quote.acceptedAt ? `<p><strong>Accepted On:</strong> ${escapeHtml(quote.acceptedAt)} by ${escapeHtml(quote.acceptedByEmail || '')}</p>` : ''}
-</body></html>`;
+      const settings = repos.catalog.getSettings();
+      const html = buildQuotationDocumentHtml(quote, settings);
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${quote.referenceNumber}.html"`);
@@ -135,10 +113,12 @@ ${quote.acceptedAt ? `<p><strong>Accepted On:</strong> ${escapeHtml(quote.accept
         String(req.params.fileId),
         req.auth!
       );
-      const content = `AFRINOVERA Technologies — Authorized Project Document\nProject: ${project.title.en} (${project.referenceNumber})\nDocument: ${file.name}\nCategory: ${file.category}\nUploaded By: ${file.uploadedBy}\nDate: ${file.createdAt}\n\nSummary:\n${file.summary}\n`;
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}"`);
-      res.send(content);
+      const settings = repos.catalog.getSettings();
+      const html = buildProjectDeliverableHtml(project, file, settings);
+      const sanitizedBase = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9._-]/g, '_') || 'Deliverable';
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${sanitizedBase}.html"`);
+      res.send(html);
     } catch (err) {
       sendRepositoryError(res, err, 'Unable to download document.');
     }

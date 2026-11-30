@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   FileEdit,
@@ -12,25 +12,33 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type {
-  ConsultationItem,
   DataSubjectRequestItem,
-  InquiryItem,
   JobApplicationItem,
+  Locale,
   PartnershipApplicationItem,
   ProjectItem,
   ProjectStatus,
   ProjectType,
   QuotationItem,
   QuotationStatus,
+  SupportTicketItem,
 } from '../types';
+import { t } from '../i18n/translations';
 import { apiRequest } from '../lib/api';
 import type { AdminOverviewResponse, AdminSection } from '../lib/adminTypes';
 import { formatEnumLabel, getErrorMessage } from '../lib/format';
 import { SeoHead } from '../lib/seo';
 import { useAuth } from '../context/AuthContext';
 import { UI } from '../DesignSystem';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { DismissibleNotice } from '../components/ui/DismissibleNotice';
 import { AdminOverviewSection } from '../components/admin/AdminOverviewSection';
-import { AdminRequestsSection } from '../components/admin/AdminRequestsSection';
+import {
+  AdminRequestsSection,
+  type ConsultationDetailsPayload,
+  type InquiryDetailsPayload,
+  type RequestAssignmentPayload,
+} from '../components/admin/AdminRequestsSection';
 import {
   AdminQuotationsSection,
   type CreateQuotationPayload,
@@ -38,7 +46,12 @@ import {
 } from '../components/admin/AdminQuotationsSection';
 import { AdminProjectsSection, type CreateProjectPayload } from '../components/admin/AdminProjectsSection';
 import { AdminSupportSection } from '../components/admin/AdminSupportSection';
-import { AdminCmsSection, type AddFaqPayload, type PublishBlogPostPayload } from '../components/admin/AdminCmsSection';
+import {
+  AdminCmsSection,
+  type AddFaqPayload,
+  type PublishBlogPostPayload,
+  type UpdateFaqPayload,
+} from '../components/admin/AdminCmsSection';
 import { AdminRecruitmentSection, type PublishVacancyPayload } from '../components/admin/AdminRecruitmentSection';
 import {
   AdminSettingsSection,
@@ -46,7 +59,15 @@ import {
   type SaveSettingsPayload,
 } from '../components/admin/AdminSettingsSection';
 
-export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: () => void }) {
+export function AdminDashboardPage({
+  onSettingsChanged,
+  locale = 'en',
+  onLocaleChange,
+}: {
+  onSettingsChanged: () => void;
+  locale?: Locale;
+  onLocaleChange?: (next: Locale) => void;
+}) {
   const { token, user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -75,9 +96,22 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
     loadOverview();
   }, [loadOverview]);
 
+  const staffOptions = useMemo(() => {
+    const names = new Set<string>();
+    if (user?.fullName) {
+      names.add(user.fullName);
+    }
+    for (const account of data?.clients || []) {
+      const isStaff = account.roles.some((r) => r !== 'CLIENT');
+      if (isStaff && account.status === 'ACTIVE' && account.fullName) {
+        names.add(account.fullName);
+      }
+    }
+    return Array.from(names);
+  }, [data?.clients, user?.fullName]);
+
   function flash(msg: string) {
     setNotice(msg);
-    setTimeout(() => setNotice(null), 3500);
   }
 
   async function downloadQuotationDoc(id: string, ref: string) {
@@ -116,33 +150,54 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
     }
   }
 
-  async function updateInquiryStatus(id: string, status: InquiryItem['status']) {
+  async function saveRequestDetails(id: string, payload: RequestAssignmentPayload): Promise<boolean> {
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/requests/${id}/assign`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify(payload),
+      });
+      flash('Request details and staff assignment saved.');
+      await loadOverview();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to save request assignment.'));
+      return false;
+    }
+  }
+
+  async function updateInquiryDetails(id: string, payload: InquiryDetailsPayload): Promise<boolean> {
     setError(null);
     try {
       await apiRequest(`/api/v1/admin/inquiries/${id}/status`, {
         method: 'PATCH',
         token,
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(payload),
       });
       flash('Inquiry updated.');
       await loadOverview();
+      return true;
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to update inquiry status.'));
+      return false;
     }
   }
 
-  async function updateConsultationStatus(id: string, status: ConsultationItem['status']) {
+  async function updateConsultationDetails(id: string, payload: ConsultationDetailsPayload): Promise<boolean> {
     setError(null);
     try {
       await apiRequest(`/api/v1/admin/consultations/${id}`, {
         method: 'PATCH',
         token,
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(payload),
       });
       flash('Appointment updated.');
       await loadOverview();
+      return true;
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to update appointment status.'));
+      return false;
     }
   }
 
@@ -212,6 +267,27 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
       await loadOverview();
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to update project progress.'));
+    }
+  }
+
+  async function postProjectMessage(projectId: string, body: string, isInternalNote: boolean): Promise<boolean> {
+    if (!body || body.length < 2) {
+      setError('Please enter at least 2 characters before sending a project message or note.');
+      return false;
+    }
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/projects/${projectId}/messages`, {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ body, isInternalNote }),
+      });
+      flash(isInternalNote ? 'Internal project note saved.' : 'Project message sent to client.');
+      await loadOverview();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to send project message.'));
+      return false;
     }
   }
 
@@ -296,7 +372,12 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
     }
   }
 
-  async function replyTicket(ticketId: string, body: string, isInternalNote: boolean): Promise<boolean> {
+  async function replyTicket(
+    ticketId: string,
+    body: string,
+    isInternalNote: boolean,
+    options?: { status?: SupportTicketItem['status']; assignedStaffName?: string }
+  ): Promise<boolean> {
     if (!body || body.length < 2) {
       setError('Please enter at least 2 characters before sending a reply or internal note.');
       return false;
@@ -306,7 +387,12 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
       await apiRequest(`/api/v1/admin/support/${ticketId}/reply`, {
         method: 'POST',
         token,
-        body: JSON.stringify({ body, isInternalNote, status: isInternalNote ? undefined : 'WAITING_ON_CLIENT' }),
+        body: JSON.stringify({
+          body,
+          isInternalNote,
+          status: options?.status ?? (isInternalNote ? undefined : 'WAITING_ON_CLIENT'),
+          assignedStaffName: options?.assignedStaffName,
+        }),
       });
       flash('Support ticket updated.');
       await loadOverview();
@@ -335,20 +421,43 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
     }
   }
 
-  async function setPostStatus(id: string, status: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED') {
+  async function updateBlogPost(id: string, payload: Partial<PublishBlogPostPayload>): Promise<boolean> {
     setError(null);
     try {
       await apiRequest(`/api/v1/admin/cms/blog-posts/${id}`, {
         method: 'PATCH',
         token,
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(payload),
       });
-      flash('Article status updated.');
+      flash('Article updated.');
       await loadOverview();
       onSettingsChanged();
+      return true;
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Unable to update article status.'));
+      setError(getErrorMessage(err, 'Unable to update article.'));
+      return false;
     }
+  }
+
+  async function deleteBlogPost(id: string): Promise<boolean> {
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/cms/blog-posts/${id}`, {
+        method: 'DELETE',
+        token,
+      });
+      flash('Article deleted.');
+      await loadOverview();
+      onSettingsChanged();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to delete article.'));
+      return false;
+    }
+  }
+
+  async function setPostStatus(id: string, status: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED') {
+    await updateBlogPost(id, { status });
   }
 
   async function addFaq(payload: AddFaqPayload): Promise<boolean> {
@@ -365,6 +474,41 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
       return true;
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to add FAQ.'));
+      return false;
+    }
+  }
+
+  async function updateFaq(id: string, payload: UpdateFaqPayload): Promise<boolean> {
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/cms/faqs/${id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify(payload),
+      });
+      flash('FAQ updated.');
+      await loadOverview();
+      onSettingsChanged();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to update FAQ.'));
+      return false;
+    }
+  }
+
+  async function deleteFaq(id: string): Promise<boolean> {
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/cms/faqs/${id}`, {
+        method: 'DELETE',
+        token,
+      });
+      flash('FAQ deleted.');
+      await loadOverview();
+      onSettingsChanged();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to delete FAQ.'));
       return false;
     }
   }
@@ -387,33 +531,84 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
     }
   }
 
-  async function updateApplicationStatus(id: string, status: JobApplicationItem['status']) {
+  async function updateVacancy(id: string, patch: { isPublished?: boolean }): Promise<boolean> {
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/recruitment/vacancies/${id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify(patch),
+      });
+      flash('Vacancy updated.');
+      await loadOverview();
+      onSettingsChanged();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to update vacancy.'));
+      return false;
+    }
+  }
+
+  async function deleteVacancy(id: string): Promise<boolean> {
+    setError(null);
+    try {
+      await apiRequest(`/api/v1/admin/recruitment/vacancies/${id}`, {
+        method: 'DELETE',
+        token,
+      });
+      flash('Vacancy removed.');
+      await loadOverview();
+      onSettingsChanged();
+      return true;
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Unable to delete vacancy.'));
+      return false;
+    }
+  }
+
+  async function updateApplicationStatus(
+    id: string,
+    status: JobApplicationItem['status'],
+    internalNotes?: string
+  ): Promise<boolean> {
     setError(null);
     try {
       await apiRequest(`/api/v1/admin/recruitment/applications/${id}`, {
         method: 'PATCH',
         token,
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, internalNotes }),
       });
-      flash('Application status updated.');
+      flash('Application updated.');
       await loadOverview();
+      return true;
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to update application status.'));
+      return false;
     }
   }
 
-  async function updatePartnershipStatus(id: string, status: PartnershipApplicationItem['status']) {
+  async function updatePartnershipStatus(
+    id: string,
+    status: PartnershipApplicationItem['status'],
+    patch?: { assignedStaffName?: string; internalNotes?: string }
+  ): Promise<boolean> {
     setError(null);
     try {
       await apiRequest(`/api/v1/admin/partnerships/${id}`, {
         method: 'PATCH',
         token,
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          assignedStaffName: patch?.assignedStaffName,
+          internalNotes: patch?.internalNotes,
+        }),
       });
       flash('Partnership application updated.');
       await loadOverview();
+      return true;
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to update partnership application.'));
+      return false;
     }
   }
 
@@ -483,14 +678,14 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
   }
 
   const sidebarItems = [
-    { id: 'overview', label: 'Overview & Analytics', icon: LayoutDashboard },
-    { id: 'requests', label: 'CRM, Leads & Bookings', icon: Briefcase },
-    { id: 'quotations', label: 'Quotations', icon: FileSpreadsheet },
-    { id: 'projects', label: 'Projects & Showcases', icon: FolderKanban },
-    { id: 'support', label: 'Support Desk', icon: LifeBuoy },
-    { id: 'cms', label: 'CMS & Knowledge', icon: FileEdit },
-    { id: 'recruitment', label: 'Careers & Partners', icon: UserCheck },
-    { id: 'settings', label: 'Team, Privacy & Settings', icon: Settings },
+    { id: 'overview', label: t(locale, 'admin.overview'), icon: LayoutDashboard },
+    { id: 'requests', label: t(locale, 'admin.inquiries'), icon: Briefcase },
+    { id: 'quotations', label: t(locale, 'admin.quotations'), icon: FileSpreadsheet },
+    { id: 'projects', label: t(locale, 'admin.projects'), icon: FolderKanban },
+    { id: 'support', label: t(locale, 'admin.support'), icon: LifeBuoy },
+    { id: 'cms', label: t(locale, 'admin.cms'), icon: FileEdit },
+    { id: 'recruitment', label: t(locale, 'careers.eyebrow'), icon: UserCheck },
+    { id: 'settings', label: t(locale, 'admin.settings'), icon: Settings },
   ] as const;
 
   return (
@@ -502,9 +697,11 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
       />
 
       {/* Sidebar */}
-      <aside className="hidden lg:flex w-64 flex-col bg-navy-950 text-slate-300 border-r border-navy-800 shrink-0">
+      <aside className="hidden lg:flex w-64 flex-col bg-navy-950 text-slate-300 border-e border-navy-800 shrink-0">
         <div className="px-5 py-5 border-b border-navy-800">
-          <img src="/brand/logo-dark.svg" alt="AFRINOVERA Admin" className="h-9 w-auto" referrerPolicy="no-referrer" />
+          <div dir="ltr" className="inline-block">
+            <img src="/brand/logo-dark.svg" alt="AFRINOVERA Admin" className="h-9 w-auto" referrerPolicy="no-referrer" />
+          </div>
         </div>
         <nav className="flex-1 space-y-1 p-3">
           {sidebarItems.map((item) => {
@@ -515,7 +712,7 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`flex min-h-[42px] w-full items-center gap-3 rounded-[var(--radius-control)] px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex min-h-[42px] w-full items-center gap-3 rounded-[var(--radius-control)] px-3.5 py-2.5 text-start text-sm font-medium transition-colors ${
                   active ? 'bg-blue-700 text-white' : 'text-slate-300 hover:bg-navy-800 hover:text-white'
                 }`}
               >
@@ -534,19 +731,27 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
       <div className="flex-1 flex flex-col min-w-0">
         <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3.5 sm:px-8 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-[var(--color-ink-muted)]">Administration</span>
+            <span className="text-[var(--color-ink-muted)]">{t(locale, 'admin.title')}</span>
             <span className="text-slate-300">/</span>
             <span className="font-semibold text-navy-900">
               {sidebarItems.find((item) => item.id === section)?.label || section}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {onLocaleChange && (
+              <LanguageSwitcher
+                locale={locale}
+                onLocaleChange={onLocaleChange}
+                variant="light"
+                align="end"
+              />
+            )}
             <button
               type="button"
               onClick={() => navigate('/')}
               className="min-h-[36px] text-xs font-semibold text-blue-700 hover:underline whitespace-nowrap"
             >
-              Public Site
+              {t(locale, 'nav.home')}
             </button>
             <button
               type="button"
@@ -556,7 +761,7 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
               }}
               className={`${UI.btnSecondaryLight} min-h-[38px] px-3 py-1.5 text-xs whitespace-nowrap`}
             >
-              <LogOut className="h-3.5 w-3.5" /> Sign Out
+              <LogOut className="h-3.5 w-3.5" /> {t(locale, 'common.signOut')}
             </button>
           </div>
         </header>
@@ -576,8 +781,18 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
         </div>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
-          {notice && <div className={UI.alertSuccess}>{notice}</div>}
-          {error && <div className={UI.alertError}>{error}</div>}
+          <DismissibleNotice
+            variant="success"
+            message={notice}
+            locale={locale}
+            onDismiss={() => setNotice(null)}
+          />
+          <DismissibleNotice
+            variant="error"
+            message={error}
+            locale={locale}
+            onDismiss={() => setError(null)}
+          />
 
           {loading || !data ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -588,7 +803,13 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
           ) : (
             <>
               {section === 'overview' && (
-                <AdminOverviewSection stats={data.stats} analytics={data.analytics} recentLogs={data.recentLogs} />
+                <AdminOverviewSection
+                  stats={data.stats}
+                  analytics={data.analytics}
+                  recentLogs={data.recentLogs}
+                  services={data.services}
+                  locale={locale}
+                />
               )}
 
               {section === 'requests' && (
@@ -596,9 +817,13 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
                   requests={data.requests}
                   inquiries={data.inquiries}
                   consultations={data.consultations}
+                  services={data.services}
+                  staffOptions={staffOptions}
+                  locale={locale}
+                  onSaveRequestDetails={saveRequestDetails}
                   onUpdateRequestStatus={(id, status, staff) => void updateRequestStatus(id, status, staff)}
-                  onUpdateInquiryStatus={(id, status) => void updateInquiryStatus(id, status)}
-                  onUpdateConsultationStatus={(id, status) => void updateConsultationStatus(id, status)}
+                  onUpdateInquiryDetails={updateInquiryDetails}
+                  onUpdateConsultationDetails={updateConsultationDetails}
                   onPrepareQuote={(req) => {
                     setQuotePrefill({
                       serviceRequestId: req.id,
@@ -615,6 +840,7 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
                 <AdminQuotationsSection
                   quotations={data.quotations}
                   prefill={quotePrefill}
+                  locale={locale}
                   onValidationError={(msg) => setError(msg)}
                   onCreateQuotation={createQuotation}
                   onUpdateQuotationStatus={(id, status) => void updateQuotationStatus(id, status)}
@@ -625,34 +851,54 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
               {section === 'projects' && (
                 <AdminProjectsSection
                   projects={data.projects}
+                  services={data.services}
+                  locale={locale}
                   onCreateProject={createManualProject}
                   onUpdateProjectStage={(p, status, progress) => void updateProjectStage(p, status, progress)}
                   onAddMilestone={addProjectMilestone}
                   onToggleMilestone={(pid, mid, status) => void toggleMilestoneStatus(pid, mid, status)}
                   onAddFile={addProjectFile}
+                  onPostProjectMessage={postProjectMessage}
                   onTogglePortfolio={(p, pub, consent, type) => void togglePortfolio(p, pub, consent, type)}
                 />
               )}
 
-              {section === 'support' && <AdminSupportSection tickets={data.tickets} onReplyTicket={replyTicket} />}
+              {section === 'support' && (
+                <AdminSupportSection
+                  tickets={data.tickets}
+                  staffOptions={staffOptions}
+                  locale={locale}
+                  onReplyTicket={replyTicket}
+                />
+              )}
 
               {section === 'cms' && (
                 <AdminCmsSection
                   blogPosts={data.blogPosts}
                   faqs={data.faqs}
+                  locale={locale}
                   onPublishBlogPost={publishBlogPost}
+                  onUpdateBlogPost={updateBlogPost}
+                  onDeleteBlogPost={deleteBlogPost}
                   onSetPostStatus={(id, status) => void setPostStatus(id, status)}
                   onAddFaq={addFaq}
+                  onUpdateFaq={updateFaq}
+                  onDeleteFaq={deleteFaq}
                 />
               )}
 
               {section === 'recruitment' && (
                 <AdminRecruitmentSection
+                  vacancies={data.vacancies}
                   jobApplications={data.jobApplications}
                   partnershipApplications={data.partnershipApplications}
+                  staffOptions={staffOptions}
+                  locale={locale}
                   onPublishVacancy={publishVacancy}
-                  onUpdateApplicationStatus={(id, status) => void updateApplicationStatus(id, status)}
-                  onUpdatePartnershipStatus={(id, status) => void updatePartnershipStatus(id, status)}
+                  onUpdateVacancy={updateVacancy}
+                  onDeleteVacancy={deleteVacancy}
+                  onUpdateApplicationStatus={updateApplicationStatus}
+                  onUpdatePartnershipStatus={updatePartnershipStatus}
                 />
               )}
 
@@ -662,6 +908,7 @@ export function AdminDashboardPage({ onSettingsChanged }: { onSettingsChanged: (
                   clients={data.clients}
                   dataSubjectRequests={data.dataSubjectRequests}
                   emailLogs={data.emailLogs}
+                  locale={locale}
                   onSaveSettings={saveSettings}
                   onCreateStaffUser={createStaffUser}
                   onUpdateUserAccount={(id, payload) => void updateUserAccount(id, payload)}

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Clock, Mail, MapPin, Phone, ShieldAlert, UploadCloud } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Clock, Mail, MapPin, Paperclip, Phone, ShieldAlert } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompanySettings, Locale, ServiceItem } from '../types';
-import { pickText } from '../i18n/translations';
+import { pickText, t } from '../i18n/translations';
 import { apiRequest } from '../lib/api';
 import { COMMON_TIMEZONES, COUNTRIES } from '../lib/countries';
 import { SeoHead } from '../lib/seo';
 import { useAuth } from '../context/AuthContext';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Alert, Button, Card, FormField, PageHeroBanner, SelectField, TextArea, TextInput } from '../components/ui';
+
+type MeetingMode = 'ONLINE' | 'IN_PERSON' | 'PHONE';
 
 export function QuotePage({
   locale,
@@ -53,12 +55,19 @@ export function QuotePage({
     }
   }, [requestedService, services, serviceSlug]);
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   useEffect(() => {
     if (!user) return;
     setFullName((prev) => prev || user.fullName || '');
     setEmail((prev) => prev || user.email || '');
     setPhone((prev) => prev || user.phone || '');
-    setCountry((prev) => prev || user.country || 'Ethiopia');
+    setCountry((prev) => {
+      const next = prev || user.country || 'Ethiopia';
+      const match = COUNTRIES.find((c) => c.name === next);
+      if (match) setDialCode(match.dialCode);
+      return next;
+    });
     setOrganizationName((prev) => prev || user.organizationName || '');
   }, [user]);
 
@@ -117,12 +126,12 @@ export function QuotePage({
         </p>
         <div className={`inline-block ${UI.surfaceCardMuted} px-8 py-5`}>
           <p className={`${TYPOGRAPHY.scale.meta} font-semibold`}>Reference Number</p>
-          <p className={`mt-1 ${TYPOGRAPHY.scale.monoMetric} text-2xl text-blue-700`}>{refNumber}</p>
+          <p dir="ltr" className={`mt-1 ${TYPOGRAPHY.scale.monoMetric} text-2xl text-blue-700`}>{refNumber}</p>
         </div>
         <div className="pt-4 flex flex-col sm:flex-row flex-wrap justify-center gap-3">
-          <Button onClick={() => navigate('/client')}>Track in Client Portal</Button>
+          <Button onClick={() => navigate('/client')}>{t(locale, 'nav.portal')}</Button>
           <Button variant="secondaryLight" onClick={() => navigate('/services')}>
-            Explore Services
+            {t(locale, 'nav.services')}
           </Button>
           <Button
             variant="secondaryLight"
@@ -152,8 +161,9 @@ export function QuotePage({
       />
       <div className={`${SPACING.container} grid gap-8 lg:gap-10 lg:grid-cols-12`}>
         <Card className="lg:col-span-8 p-5 sm:p-8 lg:p-10">
-          <h1 className="font-display text-[clamp(1.75rem,3.5vw,2.25rem)] font-bold text-navy-900 tracking-tight">
-            Request a Quotation
+          <p className={TYPOGRAPHY.scale.eyebrowLight}>{t(locale, 'quote.eyebrow')}</p>
+          <h1 className="mt-1 font-display text-[clamp(1.75rem,3.5vw,2.25rem)] font-bold text-navy-900 tracking-tight">
+            {t(locale, 'cta.requestQuotation')}
           </h1>
           <p className={`mt-2 ${TYPOGRAPHY.scale.body}`}>
             Tell us what you want to build, fix, or secure. You will receive a tracking reference number right away, and our team will prepare an itemized proposal for your review.
@@ -170,7 +180,7 @@ export function QuotePage({
               </FormField>
               <FormField label="Email Address" required>
                 {(id) => (
-                  <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <TextInput id={id} required type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />
                 )}
               </FormField>
               <FormField label="Country" required>
@@ -184,11 +194,11 @@ export function QuotePage({
               </FormField>
               <FormField label={`Phone Number (${dialCode})`} required>
                 {(id) => (
-                  <div className="flex gap-2">
+                  <div dir="ltr" className="flex gap-2">
                     <span className="inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] px-3 font-mono text-xs font-semibold text-slate-700 shrink-0">
                       {dialCode}
                     </span>
-                    <TextInput id={id} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="911 000 000" />
+                    <TextInput id={id} required type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" />
                   </div>
                 )}
               </FormField>
@@ -267,6 +277,7 @@ export function QuotePage({
                   <TextInput
                     id={id}
                     type="date"
+                    min={todayIso}
                     value={desiredCompletionDate}
                     onChange={(e) => setDesiredCompletionDate(e.target.value)}
                   />
@@ -293,7 +304,7 @@ export function QuotePage({
             )}
 
             <div className="rounded-[var(--radius-card)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] p-5 text-center">
-              <UploadCloud className="mx-auto h-6 w-6 text-slate-400" />
+              <Paperclip className="mx-auto h-6 w-6 text-slate-400" />
               <p className={`mt-1.5 ${TYPOGRAPHY.scale.meta} text-[var(--color-ink-secondary)]`}>
                 Optional specifications or RFP file names (PDF, DOCX, PNG — up to 5 files; file names are logged with your request today, and full documents are collected during follow-up)
               </p>
@@ -305,11 +316,11 @@ export function QuotePage({
                   const files = Array.from(e.target.files || []).slice(0, 5);
                   setAttachmentNames(files.map((f) => f.name));
                 }}
-                className="mt-3 block w-full max-w-xs mx-auto text-xs text-[var(--color-ink-secondary)] file:mr-3 file:rounded-md file:border file:border-[var(--color-border-strong)] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-[var(--color-surface-subtle)]"
+                className="mt-3 block w-full max-w-xs mx-auto text-xs text-[var(--color-ink-secondary)] file:me-3 file:rounded-md file:border file:border-[var(--color-border-strong)] file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-[var(--color-surface-subtle)]"
               />
               {attachmentNames.length > 0 && (
-                <p className="mt-2 text-xs font-medium text-blue-700 break-words">
-                  Recorded file names: {attachmentNames.join(', ')}
+                <p className="mt-2 text-xs font-medium text-blue-700 break-words" dir="ltr">
+                  {attachmentNames.join(', ')}
                 </p>
               )}
             </div>
@@ -358,24 +369,50 @@ export function QuotePage({
   );
 }
 
-export function ConsultationPage() {
+export function ConsultationPage({ locale = 'en' }: { locale?: Locale }) {
   const navigate = useNavigate();
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [country, setCountry] = useState('Ethiopia');
-  const [dialCode, setDialCode] = useState('+251');
-  const [phone, setPhone] = useState('');
-  const [organizationName, setOrganizationName] = useState('');
+  const { user } = useAuth();
+  const [fullName, setFullName] = useState(user?.fullName || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [country, setCountry] = useState(user?.country || 'Ethiopia');
+  const [dialCode, setDialCode] = useState(() => {
+    const match = COUNTRIES.find((c) => c.name === (user?.country || 'Ethiopia'));
+    return match?.dialCode || '+251';
+  });
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [organizationName, setOrganizationName] = useState(user?.organizationName || '');
   const [preferredDate, setPreferredDate] = useState('');
   const [timezone, setTimezone] = useState(
     () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Addis_Ababa'
   );
-  const [meetingMode, setMeetingMode] = useState<'ONLINE' | 'IN_PERSON' | 'PHONE'>('ONLINE');
+  const [meetingMode, setMeetingMode] = useState<MeetingMode>('ONLINE');
   const [topic, setTopic] = useState('');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refNumber, setRefNumber] = useState<string | null>(null);
+
+  const minDateTimeLocal = (() => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  })();
+
+  useEffect(() => {
+    if (!user) return;
+    setFullName((prev) => prev || user.fullName || '');
+    setEmail((prev) => prev || user.email || '');
+    setPhone((prev) => prev || user.phone || '');
+    if (user.country) {
+      setCountry((prev) => {
+        const next = prev || user.country || 'Ethiopia';
+        const match = COUNTRIES.find((c) => c.name === next);
+        if (match) setDialCode(match.dialCode);
+        return next;
+      });
+    }
+    setOrganizationName((prev) => prev || user.organizationName || '');
+  }, [user]);
 
   function handleCountryChange(nextCountry: string) {
     setCountry(nextCountry);
@@ -426,15 +463,15 @@ export function ConsultationPage() {
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
               <h1 className="font-display text-2xl font-bold text-navy-900">Consultation Requested</h1>
               <p className={TYPOGRAPHY.scale.body}>
-                Reference: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team will confirm your session slot via email and share meeting details.
+                Reference: <span dir="ltr" className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team will confirm your session slot via email and share meeting details.
               </p>
               <div className="pt-3 flex flex-wrap justify-center gap-3">
-                <Button onClick={() => navigate('/services')}>Explore Our Services</Button>
+                <Button onClick={() => navigate('/services')}>{t(locale, 'hero.ctaPrimary')}</Button>
                 <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
                   Schedule Another Call
                 </Button>
                 <Button variant="secondaryLight" onClick={() => navigate('/')}>
-                  Back to Home
+                  {t(locale, 'common.backHome')}
                 </Button>
               </div>
             </div>
@@ -443,7 +480,8 @@ export function ConsultationPage() {
               <div className="flex items-start sm:items-center gap-3">
                 <CalendarClock className="h-7 w-7 text-blue-700 shrink-0 mt-0.5 sm:mt-0" />
                 <div>
-                  <h1 className="font-display text-2xl font-bold text-navy-900">Book a Discovery Consultation</h1>
+                  <p className={TYPOGRAPHY.scale.eyebrowLight}>{t(locale, 'consultation.eyebrow')}</p>
+                  <h1 className="font-display text-2xl font-bold text-navy-900">{t(locale, 'footer.bookConsultation')}</h1>
                   <p className={TYPOGRAPHY.scale.body}>
                     Choose your time zone and preferred meeting mode—online video, phone call, or in-person—to speak directly with our engineers and consultants.
                   </p>
@@ -457,7 +495,7 @@ export function ConsultationPage() {
                   {(id) => <TextInput id={id} required value={fullName} onChange={(e) => setFullName(e.target.value)} />}
                 </FormField>
                 <FormField label="Email" required>
-                  {(id) => <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
+                  {(id) => <TextInput id={id} required type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />}
                 </FormField>
                 <FormField label="Country" required>
                   {(id) => (
@@ -470,11 +508,11 @@ export function ConsultationPage() {
                 </FormField>
                 <FormField label={`Phone (${dialCode})`} required>
                   {(id) => (
-                    <div className="flex gap-2">
+                    <div dir="ltr" className="flex gap-2">
                       <span className="inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-muted)] px-3 font-mono text-xs font-semibold text-slate-700 shrink-0">
                         {dialCode}
                       </span>
-                      <TextInput id={id} required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="911 000 000" />
+                      <TextInput id={id} required type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" />
                     </div>
                   )}
                 </FormField>
@@ -483,7 +521,7 @@ export function ConsultationPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Meeting Mode" required>
                   {(id) => (
-                    <SelectField id={id} value={meetingMode} onChange={(e) => setMeetingMode(e.target.value as any)}>
+                    <SelectField id={id} value={meetingMode} onChange={(e) => setMeetingMode(e.target.value as MeetingMode)}>
                       <option value="ONLINE">Online Video Call</option>
                       <option value="PHONE">Phone Call</option>
                       <option value="IN_PERSON">In-Person Meeting</option>
@@ -507,7 +545,14 @@ export function ConsultationPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Preferred Date & Time" required>
                   {(id) => (
-                    <TextInput id={id} required type="datetime-local" value={preferredDate} onChange={(e) => setPreferredDate(e.target.value)} />
+                    <TextInput
+                      id={id}
+                      required
+                      type="datetime-local"
+                      min={minDateTimeLocal}
+                      value={preferredDate}
+                      onChange={(e) => setPreferredDate(e.target.value)}
+                    />
                   )}
                 </FormField>
                 <FormField label="Organization (Optional)">
@@ -613,8 +658,8 @@ export function ContactPage({
         path="/contact"
       />
       <PageHeroBanner
-        eyebrow="Get in Touch"
-        title="Contact AFRINOVERA Technologies"
+        eyebrow={t(locale, 'contact.eyebrow')}
+        title={t(locale, 'nav.contact')}
         description="Have a question about our services, partnerships, support, or security reviews? Reach out directly and we will respond promptly with clear next steps."
       />
 
@@ -627,16 +672,16 @@ export function ContactPage({
               <div className="min-w-0">
                 <p className="font-semibold text-navy-900">Email Channels</p>
                 <p className="text-[var(--color-ink-secondary)] break-all">
-                  General: {settings?.primaryEmail || 'info@afrinovera.com'}
+                  {t(locale, 'footer.general')}: <span dir="ltr" className="inline-block">{settings?.primaryEmail || 'info@afrinovera.com'}</span>
                 </p>
                 <p className={`mt-0.5 ${TYPOGRAPHY.scale.meta} break-all`}>
-                  Quotes: {settings?.quotesEmail || 'quotes@afrinovera.com'}
+                  {t(locale, 'footer.quotes')}: <span dir="ltr" className="inline-block">{settings?.quotesEmail || 'quotes@afrinovera.com'}</span>
                 </p>
                 <p className={`mt-0.5 ${TYPOGRAPHY.scale.meta} break-all`}>
-                  Support: {settings?.supportEmail || 'support@afrinovera.com'}
+                  {t(locale, 'footer.support')}: <span dir="ltr" className="inline-block">{settings?.supportEmail || 'support@afrinovera.com'}</span>
                 </p>
                 <p className={`mt-0.5 ${TYPOGRAPHY.scale.meta} break-all`}>
-                  Privacy: {settings?.privacyEmail || 'privacy@afrinovera.com'}
+                  {t(locale, 'footer.privacy')}: <span dir="ltr" className="inline-block">{settings?.privacyEmail || 'privacy@afrinovera.com'}</span>
                 </p>
               </div>
             </div>
@@ -644,8 +689,8 @@ export function ContactPage({
               <div className="flex items-start gap-3 text-sm">
                 <Phone className="h-5 w-5 text-blue-700 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-navy-900">Phone</p>
-                  <p className="text-[var(--color-ink-secondary)]">{settings.phone}</p>
+                  <p className="font-semibold text-navy-900">{t(locale, 'footer.phone')}</p>
+                  <p dir="ltr" className="text-[var(--color-ink-secondary)] inline-block tabular-nums">{settings.phone}</p>
                 </div>
               </div>
             )}
@@ -671,10 +716,10 @@ export function ContactPage({
             </div>
             <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-4 text-xs font-semibold text-blue-700">
               <button type="button" onClick={() => navigate('/resources#faqs')} className="hover:underline">
-                View FAQs
+                {t(locale, 'nav.faqs')}
               </button>
               <button type="button" onClick={() => navigate('/privacy-requests')} className="hover:underline">
-                Data Privacy Request
+                {t(locale, 'footer.privacyRequests')}
               </button>
             </div>
           </Card>
@@ -686,13 +731,13 @@ export function ContactPage({
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
               <h2 className="font-display text-2xl font-bold text-navy-900">Message Received</h2>
               <p className={TYPOGRAPHY.scale.body}>
-                Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team reviews incoming messages during business hours and will reply to your email address.
+                Reference Number: <span dir="ltr" className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our team reviews incoming messages during business hours and will reply to your email address.
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
                   Send Another Message
                 </Button>
-                <Button onClick={() => navigate('/services')}>Explore Services</Button>
+                <Button onClick={() => navigate('/services')}>{t(locale, 'hero.ctaPrimary')}</Button>
               </div>
             </div>
           ) : (
@@ -704,7 +749,7 @@ export function ContactPage({
                   {(id) => <TextInput id={id} required value={fullName} onChange={(e) => setFullName(e.target.value)} />}
                 </FormField>
                 <FormField label="Email" required>
-                  {(id) => <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
+                  {(id) => <TextInput id={id} required type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />}
                 </FormField>
                 <FormField label="Country" required>
                   {(id) => (
@@ -716,7 +761,7 @@ export function ContactPage({
                   )}
                 </FormField>
                 <FormField label={`Phone (${dialCode})`}>
-                  {(id) => <TextInput id={id} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="911 000 000" />}
+                  {(id) => <TextInput id={id} type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" />}
                 </FormField>
                 <FormField label="Organization">
                   {(id) => <TextInput id={id} value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} />}

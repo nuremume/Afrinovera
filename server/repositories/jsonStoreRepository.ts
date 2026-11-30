@@ -686,9 +686,9 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
             files: [
               {
                 id: generateEntityId('file'),
-                name: `${quote.referenceNumber}-Approved-Proposal.txt`,
+                name: `${quote.referenceNumber}-Approved-Proposal.html`,
                 category: 'PROPOSAL',
-                sizeLabel: '4 KB',
+                sizeLabel: 'Branded Summary',
                 summary: `Approved quotation ${quote.referenceNumber} (${quote.currency} ${quote.totalAmount.toFixed(2)}) signed off by ${actor.email} on ${now}.`,
                 uploadedBy: 'AFRINOVERA System',
                 createdAt: now,
@@ -979,15 +979,21 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       const sr = db.serviceRequests.find((r) => r.id === requestId);
       if (!sr) throw new RepositoryError(404, 'Service request not found');
       sr.status = patch.status;
-      if (patch.assignedStaffName !== undefined) sr.assignedStaffName = patch.assignedStaffName;
+      if (patch.assignedStaffName !== undefined) {
+        const cleaned = patch.assignedStaffName.trim();
+        sr.assignedStaffName = cleaned.length > 0 ? cleaned : undefined;
+      }
       if (patch.internalNotes !== undefined) sr.internalNotes = patch.internalNotes;
-      if (patch.followUpDate !== undefined) sr.followUpDate = patch.followUpDate;
+      if (patch.followUpDate !== undefined) {
+        const cleanedDate = patch.followUpDate.trim();
+        sr.followUpDate = cleanedDate.length > 0 ? cleanedDate : undefined;
+      }
       appendAuditLog(db, {
         actorName,
         action: 'REQUEST_UPDATED',
         entityType: 'ServiceRequest',
         entityId: sr.id,
-        summary: `${sr.referenceNumber} -> ${patch.status}`,
+        summary: `${sr.referenceNumber} -> ${patch.status}${sr.assignedStaffName ? ` (Assigned: ${sr.assignedStaffName})` : ''}`,
       });
       saveDb(db);
       return sr;
@@ -997,15 +1003,21 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       const inq = db.inquiries.find((i) => i.id === inquiryId);
       if (!inq) throw new RepositoryError(404, 'Inquiry not found');
       inq.status = patch.status;
-      if (patch.assignedStaffName !== undefined) inq.assignedStaffName = patch.assignedStaffName;
+      if (patch.assignedStaffName !== undefined) {
+        const cleaned = patch.assignedStaffName.trim();
+        inq.assignedStaffName = cleaned.length > 0 ? cleaned : undefined;
+      }
       if (patch.internalNotes !== undefined) inq.internalNotes = patch.internalNotes;
-      if (patch.followUpDate !== undefined) inq.followUpDate = patch.followUpDate;
+      if (patch.followUpDate !== undefined) {
+        const cleanedDate = patch.followUpDate.trim();
+        inq.followUpDate = cleanedDate.length > 0 ? cleanedDate : undefined;
+      }
       appendAuditLog(db, {
         actorName,
         action: 'INQUIRY_UPDATED',
         entityType: 'Inquiry',
         entityId: inq.id,
-        summary: `${inq.referenceNumber} marked ${patch.status}`,
+        summary: `${inq.referenceNumber} marked ${patch.status}${inq.assignedStaffName ? ` (Assigned: ${inq.assignedStaffName})` : ''}`,
       });
       saveDb(db);
       return inq;
@@ -1016,7 +1028,10 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       if (!c) throw new RepositoryError(404, 'Consultation not found');
       c.status = patch.status;
       if (patch.preferredDate) c.preferredDate = patch.preferredDate;
-      if (patch.assignedStaffName !== undefined) c.assignedStaffName = patch.assignedStaffName;
+      if (patch.assignedStaffName !== undefined) {
+        const cleaned = patch.assignedStaffName.trim();
+        c.assignedStaffName = cleaned.length > 0 ? cleaned : undefined;
+      }
       recordEmailDispatch(
         db,
         c.email,
@@ -1028,7 +1043,7 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
         action: 'APPOINTMENT_UPDATED',
         entityType: 'Consultation',
         entityId: c.id,
-        summary: `${c.referenceNumber} -> ${c.status}`,
+        summary: `${c.referenceNumber} -> ${c.status}${c.assignedStaffName ? ` (Assigned: ${c.assignedStaffName})` : ''}`,
       });
       saveDb(db);
       return c;
@@ -1206,6 +1221,40 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       saveDb(db);
       return project;
     },
+    postProjectMessage(projectId, actor, input) {
+      const db = getDb();
+      const project = db.projects.find((p) => p.id === projectId);
+      if (!project) throw new RepositoryError(404, 'Project not found');
+      const now = new Date().toISOString();
+      project.messages = project.messages || [];
+      project.messages.push({
+        id: generateEntityId('pmsg'),
+        senderName: actor.fullName,
+        senderRole: actor.role || 'PROJECT_MANAGER',
+        body: input.body,
+        isInternalNote: input.isInternalNote,
+        createdAt: now,
+      });
+      project.updatedAt = now;
+      if (!input.isInternalNote && project.clientUserId) {
+        pushNotification(db, {
+          recipientUserId: project.clientUserId,
+          title: 'New Project Message',
+          message: `${project.referenceNumber}: Message from ${actor.fullName}.`,
+          category: 'PROJECT',
+          link: '/client',
+        });
+      }
+      appendAuditLog(db, {
+        actorName: actor.fullName,
+        action: input.isInternalNote ? 'PROJECT_INTERNAL_NOTE' : 'PROJECT_STAFF_MESSAGE',
+        entityType: 'Project',
+        entityId: project.id,
+        summary: `${project.referenceNumber} (${input.isInternalNote ? 'Internal note' : 'Client-visible reply'})`,
+      });
+      saveDb(db);
+      return project;
+    },
     addProjectMilestone(projectId, input) {
       const db = getDb();
       const project = db.projects.find((p) => p.id === projectId);
@@ -1352,6 +1401,45 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       saveDb(db);
       return post;
     },
+    updateBlogPost(postId, actorName, patch) {
+      const db = getDb();
+      const post = db.blogPosts.find((p) => p.id === postId);
+      if (!post) throw new RepositoryError(404, 'Article not found');
+      if (patch.slug && patch.slug !== post.slug) {
+        if (db.blogPosts.some((p) => p.id !== postId && p.slug === patch.slug)) {
+          throw new RepositoryError(409, 'An article with this slug already exists');
+        }
+        post.slug = patch.slug;
+      }
+      if (patch.categorySlug) {
+        post.categorySlug = patch.categorySlug;
+        post.categoryName = { ...post.categoryName, en: patch.categorySlug.replace(/-/g, ' ') };
+      }
+      if (patch.titleEn !== undefined) post.title = { ...post.title, en: patch.titleEn };
+      if (patch.excerptEn !== undefined) post.excerpt = { ...post.excerpt, en: patch.excerptEn };
+      if (patch.contentEn !== undefined) {
+        post.content = { ...post.content, en: patch.contentEn };
+        post.readTime = `${Math.max(2, Math.ceil(patch.contentEn.split(/\s+/).length / 180))} min read`;
+      }
+      if (patch.tags !== undefined) post.tags = patch.tags;
+      if (patch.status !== undefined) {
+        post.status = patch.status;
+        post.isPublished = patch.status === 'PUBLISHED';
+      }
+      if (patch.scheduledFor !== undefined) post.scheduledFor = patch.scheduledFor || undefined;
+      if (patch.seoTitle !== undefined) post.seoTitle = patch.seoTitle || undefined;
+      if (patch.seoDescription !== undefined) post.seoDescription = patch.seoDescription || undefined;
+
+      appendAuditLog(db, {
+        actorName,
+        action: 'ARTICLE_UPDATED',
+        entityType: 'BlogPost',
+        entityId: post.id,
+        summary: `Updated "${post.title.en}" (${post.status || (post.isPublished ? 'PUBLISHED' : 'DRAFT')})`,
+      });
+      saveDb(db);
+      return post;
+    },
     updateBlogPostStatus(postId, actorName, status) {
       const db = getDb();
       const post = db.blogPosts.find((p) => p.id === postId);
@@ -1367,6 +1455,20 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       });
       saveDb(db);
       return post;
+    },
+    deleteBlogPost(postId, actorName) {
+      const db = getDb();
+      const idx = db.blogPosts.findIndex((p) => p.id === postId);
+      if (idx === -1) throw new RepositoryError(404, 'Article not found');
+      const [removed] = db.blogPosts.splice(idx, 1);
+      appendAuditLog(db, {
+        actorName,
+        action: 'ARTICLE_DELETED',
+        entityType: 'BlogPost',
+        entityId: postId,
+        summary: `Deleted article "${removed.title.en}"`,
+      });
+      saveDb(db);
     },
     createFaq(actorName, input) {
       const db = getDb();
@@ -1387,6 +1489,38 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       });
       saveDb(db);
       return faq;
+    },
+    updateFaq(faqId, actorName, patch) {
+      const db = getDb();
+      const faq = db.faqs.find((f) => f.id === faqId);
+      if (!faq) throw new RepositoryError(404, 'FAQ not found');
+      if (patch.category !== undefined) faq.category = patch.category;
+      if (patch.questionEn !== undefined) faq.question = { ...faq.question, en: patch.questionEn };
+      if (patch.answerEn !== undefined) faq.answer = { ...faq.answer, en: patch.answerEn };
+      if (patch.isPublished !== undefined) faq.isPublished = patch.isPublished;
+      appendAuditLog(db, {
+        actorName,
+        action: 'FAQ_UPDATED',
+        entityType: 'FAQ',
+        entityId: faq.id,
+        summary: `Updated FAQ "${faq.question.en}"`,
+      });
+      saveDb(db);
+      return faq;
+    },
+    deleteFaq(faqId, actorName) {
+      const db = getDb();
+      const idx = db.faqs.findIndex((f) => f.id === faqId);
+      if (idx === -1) throw new RepositoryError(404, 'FAQ not found');
+      const [removed] = db.faqs.splice(idx, 1);
+      appendAuditLog(db, {
+        actorName,
+        action: 'FAQ_DELETED',
+        entityType: 'FAQ',
+        entityId: faqId,
+        summary: `Deleted FAQ "${removed.question.en}"`,
+      });
+      saveDb(db);
     },
     createVacancy(actorName, input) {
       const db = getDb();
@@ -1414,11 +1548,45 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       saveDb(db);
       return vacancy;
     },
-    updateJobApplicationStatus(applicationId, actorName, status) {
+    updateVacancy(vacancyId, actorName, patch) {
+      const db = getDb();
+      const vac = db.jobVacancies.find((v) => v.id === vacancyId);
+      if (!vac) throw new RepositoryError(404, 'Vacancy not found');
+      if (patch.isPublished !== undefined) vac.isPublished = patch.isPublished;
+      if (patch.title !== undefined) vac.title = patch.title;
+      if (patch.department !== undefined) vac.department = patch.department;
+      if (patch.location !== undefined) vac.location = patch.location;
+      if (patch.summary !== undefined) vac.summary = patch.summary;
+      appendAuditLog(db, {
+        actorName,
+        action: 'VACANCY_UPDATED',
+        entityType: 'JobVacancy',
+        entityId: vac.id,
+        summary: `Updated vacancy "${vac.title}" (published=${vac.isPublished})`,
+      });
+      saveDb(db);
+      return vac;
+    },
+    deleteVacancy(vacancyId, actorName) {
+      const db = getDb();
+      const idx = db.jobVacancies.findIndex((v) => v.id === vacancyId);
+      if (idx === -1) throw new RepositoryError(404, 'Vacancy not found');
+      const [removed] = db.jobVacancies.splice(idx, 1);
+      appendAuditLog(db, {
+        actorName,
+        action: 'VACANCY_DELETED',
+        entityType: 'JobVacancy',
+        entityId: vacancyId,
+        summary: `Deleted vacancy "${removed.title}"`,
+      });
+      saveDb(db);
+    },
+    updateJobApplicationStatus(applicationId, actorName, status, internalNotes) {
       const db = getDb();
       const appItem = db.jobApplications.find((a) => a.id === applicationId);
       if (!appItem) throw new RepositoryError(404, 'Application not found');
       appItem.status = status;
+      if (internalNotes !== undefined) appItem.internalNotes = internalNotes;
       appendAuditLog(db, {
         actorName,
         action: 'APPLICATION_STATUS_UPDATED',
@@ -1429,17 +1597,22 @@ export function createJsonStoreRepositories(): AfrinoveraRepositories {
       saveDb(db);
       return appItem;
     },
-    updatePartnershipStatus(partnershipId, actorName, status) {
+    updatePartnershipStatus(partnershipId, actorName, status, patch) {
       const db = getDb();
       const ptr = db.partnershipApplications.find((p) => p.id === partnershipId);
       if (!ptr) throw new RepositoryError(404, 'Partnership application not found');
       ptr.status = status;
+      if (patch?.assignedStaffName !== undefined) {
+        const cleaned = patch.assignedStaffName.trim();
+        ptr.assignedStaffName = cleaned.length > 0 ? cleaned : undefined;
+      }
+      if (patch?.internalNotes !== undefined) ptr.internalNotes = patch.internalNotes;
       appendAuditLog(db, {
         actorName,
         action: 'PARTNERSHIP_STATUS_UPDATED',
         entityType: 'PartnershipApplication',
         entityId: ptr.id,
-        summary: `${ptr.referenceNumber} -> ${status}`,
+        summary: `${ptr.referenceNumber} -> ${status}${ptr.assignedStaffName ? ` (Assigned: ${ptr.assignedStaffName})` : ''}`,
       });
       saveDb(db);
       return ptr;

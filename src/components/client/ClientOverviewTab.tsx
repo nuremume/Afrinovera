@@ -2,16 +2,20 @@ import { CalendarClock, Clock, FileText, FolderKanban, LifeBuoy } from 'lucide-r
 import type {
   ActivityLogItem,
   ConsultationItem,
+  Locale,
   ProjectItem,
   QuotationItem,
   ServiceRequestItem,
   SupportTicketItem,
 } from '../../types';
+import { pickText } from '../../i18n/translations';
 import { formatEnumLabel } from '../../lib/format';
 import { SPACING, TYPOGRAPHY, UI } from '../../DesignSystem';
 import { ProjectStepper } from './ProjectStepper';
+import { StatusLabel } from '../ui/StatusLabel';
 
 interface ClientOverviewTabProps {
+  locale?: Locale;
   requests: ServiceRequestItem[];
   quotations: QuotationItem[];
   projects: ProjectItem[];
@@ -22,6 +26,7 @@ interface ClientOverviewTabProps {
 }
 
 export function ClientOverviewTab({
+  locale = 'en',
   requests,
   quotations,
   projects,
@@ -36,7 +41,7 @@ export function ClientOverviewTab({
     { label: 'Active Projects', val: projects.length, icon: FolderKanban },
     {
       label: 'Open Tickets',
-      val: tickets.filter((t) => t.status !== 'CLOSED' && t.status !== 'RESOLVED').length,
+      val: tickets.filter((tk) => tk.status !== 'CLOSED' && tk.status !== 'RESOLVED').length,
       icon: LifeBuoy,
     },
   ];
@@ -50,7 +55,7 @@ export function ClientOverviewTab({
             <div key={kpi.label} className={`${UI.surfaceCard} p-5 flex items-center justify-between`}>
               <div>
                 <p className={`${TYPOGRAPHY.scale.meta} font-medium`}>{kpi.label}</p>
-                <p className={`mt-1.5 ${TYPOGRAPHY.scale.monoMetric} text-2xl text-navy-900`}>{kpi.val}</p>
+                <p dir="ltr" className={`mt-1.5 ${TYPOGRAPHY.scale.monoMetric} text-2xl text-navy-900 inline-block`}>{kpi.val}</p>
               </div>
               <Icon className="h-5 w-5 text-blue-700 shrink-0" />
             </div>
@@ -60,7 +65,7 @@ export function ClientOverviewTab({
 
       {requests.length === 0 && projects.length === 0 && (
         <div
-          className={`${UI.surfaceCard} ${SPACING.cardPad} flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-l-4 border-l-blue-700`}
+          className={`${UI.surfaceCard} ${SPACING.cardPad} flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-[var(--color-border-strong)]`}
         >
           <div className="space-y-1">
             <p className={TYPOGRAPHY.scale.eyebrowLight}>Getting Started</p>
@@ -113,15 +118,20 @@ export function ClientOverviewTab({
           {projects.map((p) => (
             <div key={p.id} className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-4`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-mono text-xs text-[var(--color-ink-muted)]">{p.referenceNumber}</p>
-                  <h3 className="font-display text-lg font-bold text-navy-900">{p.title.en}</h3>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p dir="ltr" className="font-mono text-xs text-[var(--color-ink-muted)] inline-block">
+                      {p.referenceNumber}
+                    </p>
+                    <StatusLabel status={p.status} locale={locale} />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-navy-900">{pickText(p.title, locale)}</h3>
                 </div>
                 <span className={`${TYPOGRAPHY.scale.monoMetric} text-sm text-blue-700`}>
-                  {p.progressPercent}% Complete
+                  <span dir="ltr">{p.progressPercent}%</span> Complete
                 </span>
               </div>
-              <ProjectStepper status={p.status} />
+              <ProjectStepper status={p.status} locale={locale} />
             </div>
           ))}
         </div>
@@ -149,13 +159,16 @@ export function ClientOverviewTab({
           ) : (
             <div className="divide-y divide-slate-100 text-sm">
               {consultations.map((c) => (
-                <div key={c.id} className="py-2.5">
-                  <p className="font-mono text-xs text-blue-700">
-                    {c.referenceNumber} · {formatEnumLabel(c.status)}
-                  </p>
+                <div key={c.id} className="py-2.5 space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span dir="ltr" className="font-mono text-xs text-blue-700">
+                      {c.referenceNumber}
+                    </span>
+                    <StatusLabel status={c.status} locale={locale} />
+                  </div>
                   <p className="font-semibold text-navy-900">{c.topic}</p>
                   <p className={TYPOGRAPHY.scale.meta}>
-                    {c.preferredDate} ({c.timezone}) · {formatEnumLabel(c.meetingMode)}
+                    <span dir="ltr">{c.preferredDate} ({c.timezone})</span> · {formatEnumLabel(c.meetingMode)}
                   </p>
                 </div>
               ))}
@@ -174,7 +187,7 @@ export function ClientOverviewTab({
               {recentActivity.slice(0, 6).map((act) => (
                 <div key={act.id} className="py-2.5 flex items-center justify-between gap-2">
                   <span className="text-slate-700 truncate">{act.summary}</span>
-                  <span className="font-mono text-xs tabular-nums text-slate-400 shrink-0">
+                  <span dir="ltr" className="font-mono text-xs tabular-nums text-slate-400 shrink-0">
                     {new Date(act.createdAt).toLocaleDateString()}
                   </span>
                 </div>

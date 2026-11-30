@@ -1,14 +1,17 @@
-import { type FormEvent } from 'react';
-import { Send } from 'lucide-react';
-import type { SupportTicketItem } from '../../types';
+import { type FormEvent, useState } from 'react';
+import { Search, Send } from 'lucide-react';
+import type { Locale, SupportTicketItem } from '../../types';
 import { formatEnumLabel } from '../../lib/format';
+import { t } from '../../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../../DesignSystem';
+import { StatusLabel } from '../ui/StatusLabel';
 
 type TicketCategory = SupportTicketItem['category'];
 type TicketPriority = SupportTicketItem['priority'];
 
 interface ClientSupportTabProps {
   tickets: SupportTicketItem[];
+  locale?: Locale;
   ticketCategory: TicketCategory;
   ticketPriority: TicketPriority;
   ticketSubject: string;
@@ -24,8 +27,18 @@ interface ClientSupportTabProps {
   onSendTicketReply: (ticketId: string) => void;
 }
 
+const TICKET_STATUS_FILTERS: SupportTicketItem['status'][] = [
+  'OPEN',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'WAITING_ON_CLIENT',
+  'RESOLVED',
+  'CLOSED',
+];
+
 export function ClientSupportTab({
   tickets,
+  locale = 'en',
   ticketCategory,
   ticketPriority,
   ticketSubject,
@@ -40,6 +53,17 @@ export function ClientSupportTab({
   onCreateTicket,
   onSendTicketReply,
 }: ClientSupportTabProps) {
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  const q = search.trim().toLowerCase();
+  const filteredTickets = tickets.filter((tk) => {
+    const matchesStatus = statusFilter === 'ALL' || tk.status === statusFilter;
+    const matchesQuery =
+      !q || `${tk.referenceNumber} ${tk.subject} ${tk.category} ${tk.priority}`.toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
+
   return (
     <div className="grid gap-6 lg:gap-8 lg:grid-cols-12">
       <form onSubmit={onCreateTicket} className={`lg:col-span-5 ${UI.surfaceCard} ${SPACING.cardPad} space-y-4 h-fit`}>
@@ -66,10 +90,10 @@ export function ClientSupportTab({
               onChange={(e) => onChangePriority(e.target.value as TicketPriority)}
               className={UI.select}
             >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
+              <option value="LOW">{t(locale, 'status.LOW')}</option>
+              <option value="MEDIUM">{t(locale, 'status.MEDIUM')}</option>
+              <option value="HIGH">{t(locale, 'status.HIGH')}</option>
+              <option value="URGENT">{t(locale, 'status.URGENT')}</option>
             </select>
           </div>
         </div>
@@ -95,11 +119,46 @@ export function ClientSupportTab({
           />
         </div>
         <button type="submit" disabled={busyAction === 'create-ticket'} className={`${UI.btnPrimary} w-full`}>
-          {busyAction === 'create-ticket' ? 'Submitting...' : 'Submit Ticket'}
+          {busyAction === 'create-ticket' ? t(locale, 'common.loading') : 'Submit Ticket'}
         </button>
       </form>
 
       <div className="lg:col-span-7 space-y-4">
+        {tickets.length > 0 && (
+          <div className={`${UI.surfaceCard} p-4 space-y-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-bold text-navy-900">{t(locale, 'portal.mySupport')}</h2>
+              <span className={`${TYPOGRAPHY.scale.meta} font-mono tabular-nums`}>
+                {t(locale, 'common.showingCount')} {filteredTickets.length} / {tickets.length}
+              </span>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t(locale, 'common.searchRecords')}
+                  className={`${UI.input} ps-9 min-h-[40px]`}
+                />
+              </div>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className={`${UI.select} sm:w-48 min-h-[40px]`}
+              >
+                <option value="ALL">{t(locale, 'common.allStatuses')}</option>
+                {TICKET_STATUS_FILTERS.map((st) => (
+                  <option key={st} value={st}>
+                    {t(locale, `status.${st}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+
         {tickets.length === 0 ? (
           <div className={`${UI.surfaceCard} p-8 text-center space-y-2`}>
             <p className="text-sm font-semibold text-navy-900">No Support Tickets Opened Yet</p>
@@ -108,44 +167,56 @@ export function ClientSupportTab({
               support.
             </p>
           </div>
+        ) : filteredTickets.length === 0 ? (
+          <div className={`${UI.surfaceCard} p-6 ${TYPOGRAPHY.scale.body}`}>{t(locale, 'common.noMatches')}</div>
         ) : (
-          tickets.map((t) => (
-            <div key={t.id} className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-4`}>
+          filteredTickets.map((tk) => (
+            <div key={tk.id} className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-4`}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <p className="font-mono text-xs text-[var(--color-ink-muted)]">
-                    {t.referenceNumber} · {formatEnumLabel(t.category)} · {formatEnumLabel(t.priority)} Priority
-                  </p>
-                  <h3 className="font-display font-bold text-navy-900">{t.subject}</h3>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span dir="ltr" className="font-mono text-xs text-blue-700 font-semibold">
+                      {tk.referenceNumber}
+                    </span>
+                    <StatusLabel status={tk.status} locale={locale} />
+                    <StatusLabel status={tk.priority} locale={locale} />
+                    <span className={TYPOGRAPHY.scale.meta}>{formatEnumLabel(tk.category)}</span>
+                  </div>
+                  <h3 className="font-display font-bold text-navy-900">{tk.subject}</h3>
                 </div>
-                <span className="text-xs font-semibold text-blue-700">{formatEnumLabel(t.status)}</span>
               </div>
 
               <div className="space-y-3">
-                {t.messages.map((m) => (
+                {tk.messages.map((m) => (
                   <div key={m.id} className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3 text-sm">
-                    <p className={`${TYPOGRAPHY.scale.meta} font-semibold`}>
-                      {m.senderName} ({formatEnumLabel(m.senderRole)}) · {new Date(m.createdAt).toLocaleString()}
-                    </p>
-                    <p className="mt-1 text-slate-800 break-words">{m.body}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className={`${TYPOGRAPHY.scale.meta} font-semibold`}>
+                        {m.senderName} ({formatEnumLabel(m.senderRole)})
+                      </span>
+                      <span dir="ltr" className="font-mono text-[11px] tabular-nums text-slate-400">
+                        {new Date(m.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-slate-800 whitespace-pre-wrap break-words">{m.body}</p>
                   </div>
                 ))}
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
-                  value={replyDrafts[t.id] || ''}
-                  onChange={(e) => onChangeReplyDraft(t.id, e.target.value)}
+                  value={replyDrafts[tk.id] || ''}
+                  onChange={(e) => onChangeReplyDraft(tk.id, e.target.value)}
                   placeholder="Write a reply..."
                   className={`${UI.input} flex-1`}
                 />
                 <button
                   type="button"
-                  disabled={busyAction === `reply-${t.id}`}
-                  onClick={() => onSendTicketReply(t.id)}
+                  disabled={busyAction === `reply-${tk.id}`}
+                  onClick={() => onSendTicketReply(tk.id)}
                   className={`${UI.btnNavy} px-4 py-2 text-xs`}
                 >
-                  <Send className="h-3.5 w-3.5" /> {busyAction === `reply-${t.id}` ? 'Sending...' : 'Reply'}
+                  <Send className="h-3.5 w-3.5" />{' '}
+                  {busyAction === `reply-${tk.id}` ? t(locale, 'common.loading') : t(locale, 'common.sendReply')}
                 </button>
               </div>
             </div>

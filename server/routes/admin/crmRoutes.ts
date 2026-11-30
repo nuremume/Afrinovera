@@ -41,6 +41,36 @@ export function registerAdminCrmRoutes(router: Router, repos: AfrinoveraReposito
   );
 
   router.patch(
+    '/requests/:id/assign',
+    requirePermission('requests:manage'),
+    validateBody(
+      z.object({
+        assignedStaffName: z.string().max(120),
+        status: z.enum(ALL_PROJECT_STATUSES).optional(),
+        internalNotes: z.string().max(2000).optional(),
+        followUpDate: z.string().max(40).optional(),
+      })
+    ),
+    (req, res) => {
+      try {
+        const current = repos.admin.getLeads().serviceRequests.find((r) => r.id === String(req.params.id));
+        if (!current) {
+          return res.status(404).json({ error: 'Service request not found' });
+        }
+        const request = repos.admin.updateRequestStatus(String(req.params.id), req.auth!.fullName, {
+          status: req.body.status || current.status,
+          assignedStaffName: req.body.assignedStaffName,
+          internalNotes: req.body.internalNotes,
+          followUpDate: req.body.followUpDate,
+        });
+        res.json({ request });
+      } catch (err) {
+        sendRepositoryError(res, err, 'Unable to assign service request.');
+      }
+    }
+  );
+
+  router.patch(
     '/inquiries/:id/status',
     requirePermission('inquiries:manage'),
     validateBody(

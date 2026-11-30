@@ -1,13 +1,16 @@
 import { Check } from 'lucide-react';
+import type { Locale } from '../../types';
 import { PROJECT_STAGES } from '../../lib/clientPortalTypes';
-import { formatEnumLabel } from '../../lib/format';
+import { t } from '../../i18n/translations';
+import { StatusLabel } from '../ui/StatusLabel';
 
-export function ProjectStepper({ status }: { status: string }) {
-  if (status === 'CANCELLED') {
-    return <p className="text-xs font-semibold text-red-700">Status: Cancelled</p>;
-  }
-  if (status === 'ON_HOLD') {
-    return <p className="text-xs font-semibold text-amber-700">Status: On Hold</p>;
+export function ProjectStepper({ status, locale = 'en' }: { status: string; locale?: Locale }) {
+  if (status === 'CANCELLED' || status === 'ON_HOLD') {
+    return (
+      <div className="py-1">
+        <StatusLabel status={status} locale={locale} />
+      </div>
+    );
   }
   const currentIdx = (PROJECT_STAGES as readonly string[]).indexOf(status);
 
@@ -34,7 +37,7 @@ export function ProjectStepper({ status }: { status: string }) {
                 active ? 'font-bold text-navy-900' : 'text-[var(--color-ink-muted)]'
               }`}
             >
-              {formatEnumLabel(stage)}
+              {t(locale, `status.${stage}`)}
             </span>
             {idx < PROJECT_STAGES.length - 1 && (
               <span className="h-px w-4 bg-slate-300" aria-hidden="true" />

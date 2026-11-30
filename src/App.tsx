@@ -11,6 +11,7 @@ import type {
   ServiceItem,
 } from './types';
 import { apiRequest } from './lib/api';
+import { applyDocumentLocale, loadSavedLocale, saveLocale } from './lib/locale';
 import { UI } from './DesignSystem';
 import { AuthProvider } from './context/AuthContext';
 import { ScrollToTop } from './components/ScrollToTop';
@@ -77,19 +78,33 @@ function PublicLayout({
       />
       <main className="flex-1">{children}</main>
       {!hideFooter && (
-        <Footer locale={locale} onLocaleChange={onLocaleChange} settings={settings} />
+        <Footer
+          locale={locale}
+          onLocaleChange={onLocaleChange}
+          settings={settings}
+          services={services}
+        />
       )}
     </div>
   );
 }
 
 function AppShell() {
-  const [locale, setLocale] = useState<Locale>('en');
+  const [locale, setLocale] = useState<Locale>(() => loadSavedLocale());
   const [bootstrap, setBootstrap] = useState<BootstrapPayload | null>(null);
   const [portfolioProjects, setPortfolioProjects] = useState<ProjectItem[]>([]);
   const [insightPosts, setInsightPosts] = useState<BlogPostItem[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  const handleLocaleChange = useCallback((next: Locale) => {
+    saveLocale(next);
+    setLocale(next);
+  }, []);
+
+  useEffect(() => {
+    applyDocumentLocale(document, locale);
+  }, [locale]);
 
   const loadPublicData = useCallback(async () => {
     setCatalogLoading(true);
@@ -125,7 +140,7 @@ function AppShell() {
 
   const layoutProps = {
     locale,
-    onLocaleChange: setLocale,
+    onLocaleChange: handleLocaleChange,
     services,
     industries,
     projects: portfolioProjects,
@@ -144,11 +159,15 @@ function AppShell() {
             <AdminConsoleGuard
               fallback={
                 <PublicLayout {...layoutProps}>
-                  <AuthPage defaultMode="admin" />
+                  <AuthPage defaultMode="admin" locale={locale} />
                 </PublicLayout>
               }
             >
-              <AdminDashboardPage onSettingsChanged={loadPublicData} />
+              <AdminDashboardPage
+                onSettingsChanged={loadPublicData}
+                locale={locale}
+                onLocaleChange={handleLocaleChange}
+              />
             </AdminConsoleGuard>
           }
         />
@@ -159,12 +178,12 @@ function AppShell() {
             <ClientPortalGuard
               fallback={
                 <PublicLayout {...layoutProps}>
-                  <AuthPage defaultMode="client" />
+                  <AuthPage defaultMode="client" locale={locale} />
                 </PublicLayout>
               }
             >
               <PublicLayout {...layoutProps} hideFooter>
-                <ClientPortalPage />
+                <ClientPortalPage locale={locale} services={services} />
               </PublicLayout>
             </ClientPortalGuard>
           }
@@ -177,7 +196,7 @@ function AppShell() {
             <PublicLayout {...layoutProps}>
               <HomePage
                 locale={locale}
-                onLocaleChange={setLocale}
+                onLocaleChange={handleLocaleChange}
                 services={services}
                 industries={industries}
                 featuredProjects={featuredProjects}
@@ -195,7 +214,7 @@ function AppShell() {
           path="/company"
           element={
             <PublicLayout {...layoutProps}>
-              <CompanyPages />
+              <CompanyPages settings={settings} locale={locale} />
             </PublicLayout>
           }
         />
@@ -203,7 +222,7 @@ function AppShell() {
           path="/company/:section"
           element={
             <PublicLayout {...layoutProps}>
-              <CompanyPages />
+              <CompanyPages settings={settings} locale={locale} />
             </PublicLayout>
           }
         />
@@ -211,7 +230,7 @@ function AppShell() {
           path="/about"
           element={
             <PublicLayout {...layoutProps}>
-              <CompanyPages />
+              <CompanyPages settings={settings} locale={locale} />
             </PublicLayout>
           }
         />
@@ -272,7 +291,7 @@ function AppShell() {
           path="/process"
           element={
             <PublicLayout {...layoutProps}>
-              <ProcessPage />
+              <ProcessPage locale={locale} />
             </PublicLayout>
           }
         />
@@ -314,7 +333,7 @@ function AppShell() {
           path="/business"
           element={
             <PublicLayout {...layoutProps}>
-              <BusinessSolutionsPage />
+              <BusinessSolutionsPage locale={locale} />
             </PublicLayout>
           }
         />
@@ -322,7 +341,7 @@ function AppShell() {
           path="/partnerships"
           element={
             <PublicLayout {...layoutProps}>
-              <PartnershipsPage />
+              <PartnershipsPage locale={locale} />
             </PublicLayout>
           }
         />
@@ -330,7 +349,7 @@ function AppShell() {
           path="/careers"
           element={
             <PublicLayout {...layoutProps}>
-              <CareersPage vacancies={vacancies} />
+              <CareersPage vacancies={vacancies} locale={locale} />
             </PublicLayout>
           }
         />
@@ -355,7 +374,7 @@ function AppShell() {
           path="/consultation"
           element={
             <PublicLayout {...layoutProps}>
-              <ConsultationPage />
+              <ConsultationPage locale={locale} />
             </PublicLayout>
           }
         />
@@ -364,7 +383,7 @@ function AppShell() {
           path="/privacy-policy"
           element={
             <PublicLayout {...layoutProps}>
-              <PrivacyPolicyPage />
+              <PrivacyPolicyPage locale={locale} />
             </PublicLayout>
           }
         />
@@ -372,7 +391,7 @@ function AppShell() {
           path="/terms-of-service"
           element={
             <PublicLayout {...layoutProps}>
-              <TermsOfServicePage />
+              <TermsOfServicePage locale={locale} />
             </PublicLayout>
           }
         />
@@ -380,7 +399,7 @@ function AppShell() {
           path="/privacy-requests"
           element={
             <PublicLayout {...layoutProps}>
-              <PrivacyRequestsPage />
+              <PrivacyRequestsPage locale={locale} />
             </PublicLayout>
           }
         />
@@ -389,7 +408,7 @@ function AppShell() {
           path="/login"
           element={
             <PublicLayout {...layoutProps}>
-              <AuthPage defaultMode="client" />
+              <AuthPage defaultMode="client" locale={locale} />
             </PublicLayout>
           }
         />
@@ -397,7 +416,7 @@ function AppShell() {
           path="/register"
           element={
             <PublicLayout {...layoutProps}>
-              <AuthPage defaultMode="register" />
+              <AuthPage defaultMode="register" locale={locale} />
             </PublicLayout>
           }
         />
@@ -405,7 +424,7 @@ function AppShell() {
           path="/verify-email"
           element={
             <PublicLayout {...layoutProps}>
-              <AuthPage defaultMode="verify-email" />
+              <AuthPage defaultMode="verify-email" locale={locale} />
             </PublicLayout>
           }
         />
@@ -413,7 +432,7 @@ function AppShell() {
           path="/reset-password"
           element={
             <PublicLayout {...layoutProps}>
-              <AuthPage defaultMode="reset-password" />
+              <AuthPage defaultMode="reset-password" locale={locale} />
             </PublicLayout>
           }
         />

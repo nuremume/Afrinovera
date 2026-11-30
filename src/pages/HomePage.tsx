@@ -18,20 +18,21 @@ import type {
   ServiceItem,
 } from '../types';
 import { pickText, t } from '../i18n/translations';
+import { getLocalizedIndustry } from '../i18n/industries';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { useNavigate } from 'react-router-dom';
 import { organizationJsonLd, SeoHead } from '../lib/seo';
 
-const PROCESS_STEPS = [
-  'Initial Consultation',
-  'Requirement Analysis',
-  'Proposal & Quotation',
-  'Planning & Design',
-  'Development & Implementation',
-  'Testing & Quality Assurance',
-  'Delivery & Deployment',
-  'Maintenance & Support',
-];
+const PROCESS_STEP_KEYS = [
+  'process.step1',
+  'process.step2',
+  'process.step3',
+  'process.step4',
+  'process.step5',
+  'process.step6',
+  'process.step7',
+  'process.step8',
+] as const;
 
 const SERVICE_ICONS: Record<string, typeof Globe> = {
   Globe,
@@ -42,15 +43,14 @@ const SERVICE_ICONS: Record<string, typeof Globe> = {
   Compass,
 };
 
-function formatProjectTypeLabel(projectType: ProjectItem['projectType']) {
-  if (projectType === 'DEMONSTRATION') return 'Demonstration Showcase';
-  if (projectType === 'CONCEPT') return 'Concept Prototype';
-  return 'Client Project';
+function formatProjectTypeLabel(projectType: ProjectItem['projectType'], locale: Locale) {
+  if (projectType === 'DEMONSTRATION') return t(locale, 'projectType.demonstration');
+  if (projectType === 'CONCEPT') return t(locale, 'projectType.concept');
+  return t(locale, 'projectType.client');
 }
 
 export function HomePage({
   locale,
-  onLocaleChange,
   services,
   industries = [],
   featuredProjects,
@@ -61,7 +61,7 @@ export function HomePage({
   onRetry,
 }: {
   locale: Locale;
-  onLocaleChange: (next: Locale) => void;
+  onLocaleChange?: (next: Locale) => void;
   services: ServiceItem[];
   industries?: IndustryItem[];
   featuredProjects: ProjectItem[];
@@ -86,10 +86,12 @@ export function HomePage({
       {error && (
         <div className="border-b border-red-200 bg-red-50 px-4 py-3">
           <div className={`${SPACING.container} flex flex-wrap items-center justify-between gap-3 text-sm text-red-800`}>
-            <span>Unable to refresh latest catalog: {error}</span>
+            <span>
+              {t(locale, 'common.refreshError')}: {error}
+            </span>
             {onRetry && (
               <button type="button" onClick={onRetry} className="font-semibold underline">
-                Retry
+                {t(locale, 'common.retry')}
               </button>
             )}
           </div>
@@ -103,27 +105,6 @@ export function HomePage({
             <p className="text-sm font-medium text-cyan-400">
               {t(locale, 'hero.tagline')}
             </p>
-            <div
-              className="flex items-center gap-1 rounded-[var(--radius-control)] border border-navy-800 bg-navy-900 p-1"
-              role="group"
-              aria-label="Language selector"
-            >
-              <Globe className="ml-1.5 h-3.5 w-3.5 text-slate-400" />
-              {(['en', 'om', 'am'] as Locale[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => onLocaleChange(code)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold uppercase transition-colors ${
-                    locale === code
-                      ? 'bg-blue-700 text-white'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="grid gap-8 lg:gap-12 lg:grid-cols-12 items-stretch">
@@ -133,7 +114,9 @@ export function HomePage({
                   {t(locale, 'hero.headline')}
                 </h1>
                 <p className="text-sm sm:text-base font-semibold text-cyan-400 max-w-xl">
-                  {settings?.brandStatement || t(locale, 'hero.statement')}
+                  {locale === 'en' && settings?.brandStatement
+                    ? settings.brandStatement
+                    : t(locale, 'hero.statement')}
                 </p>
                 <p className={`max-w-xl ${TYPOGRAPHY.scale.leadDark}`}>
                   {t(locale, 'hero.subcopy')}
@@ -147,7 +130,7 @@ export function HomePage({
                   className={`${UI.btnPrimary} whitespace-nowrap shrink-0`}
                 >
                   {t(locale, 'hero.ctaPrimary')}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </button>
                 <button
                   type="button"
@@ -187,7 +170,7 @@ export function HomePage({
             <div className="grid gap-6 sm:grid-cols-3">
               {settings.verifiedStats.map((stat) => (
                 <div key={stat.label.en} className="flex items-baseline gap-3">
-                  <span className={`${TYPOGRAPHY.scale.monoMetric} text-3xl text-navy-900`}>
+                  <span dir="ltr" className={`${TYPOGRAPHY.scale.monoMetric} text-3xl text-navy-900`}>
                     {stat.value}
                   </span>
                   <span className="text-sm text-[var(--color-ink-secondary)]">
@@ -217,7 +200,7 @@ export function HomePage({
               onClick={() => navigate('/services')}
               className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
             >
-              View All Services <ArrowRight className="h-4 w-4" />
+              {t(locale, 'section.viewAllServices')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
 
@@ -244,7 +227,7 @@ export function HomePage({
                   >
                     <div>
                       <div className="flex items-center justify-between gap-3">
-                        <span className={TYPOGRAPHY.scale.monoIndex}>
+                        <span dir="ltr" className={TYPOGRAPHY.scale.monoIndex}>
                           0{idx + 1}.
                         </span>
                         <Icon className="h-5 w-5 text-slate-400" aria-hidden="true" />
@@ -263,14 +246,14 @@ export function HomePage({
                         onClick={() => navigate(`/services/${svc.slug}`)}
                         className={UI.btnLink}
                       >
-                        Explore Details <ArrowRight className="h-4 w-4" />
+                        {t(locale, 'section.exploreDetails')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate(`/quote?service=${svc.slug}`)}
                         className="inline-flex min-h-[40px] items-center text-xs font-semibold text-[var(--color-ink-secondary)] hover:text-navy-900 whitespace-nowrap shrink-0"
                       >
-                        Request Quote
+                        {t(locale, 'nav.quote')}
                       </button>
                     </div>
                   </div>
@@ -291,7 +274,7 @@ export function HomePage({
                   {t(locale, 'section.industries')}
                 </h2>
                 <p className={`mt-2 max-w-2xl ${TYPOGRAPHY.scale.leadLight}`}>
-                  Practical websites, custom software, security reviews, and IT support tailored to how organizations in ten key sectors actually operate.
+                  {t(locale, 'section.industriesSub')}
                 </p>
               </div>
               <button
@@ -299,26 +282,33 @@ export function HomePage({
                 onClick={() => navigate('/industries')}
                 className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
               >
-                Explore All 10 Sectors <ArrowRight className="h-4 w-4" />
+                {t(locale, 'section.exploreAllSectors')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </button>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {industries.slice(0, 10).map((ind) => (
-                <button
-                  key={ind.id}
-                  type="button"
-                  onClick={() => navigate(`/industries/${ind.slug}`)}
-                  className={`text-left ${UI.surfaceCardInteractive} p-4 flex flex-col justify-between gap-3`}
-                >
-                  <div>
-                    <Layers className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                    <h3 className="mt-2.5 text-sm font-bold text-navy-900">{ind.name}</h3>
-                    <p className="mt-1 text-xs text-[var(--color-ink-secondary)] line-clamp-2">{ind.summary}</p>
-                  </div>
-                  <span className="text-xs font-semibold text-blue-700">Sector Guide →</span>
-                </button>
-              ))}
+              {industries.slice(0, 10).map((ind) => {
+                const localized = getLocalizedIndustry(ind, locale);
+                return (
+                  <button
+                    key={ind.id}
+                    type="button"
+                    onClick={() => navigate(`/industries/${ind.slug}`)}
+                    className={`text-start ${UI.surfaceCardInteractive} p-4 flex flex-col justify-between gap-3`}
+                  >
+                    <div>
+                      <Layers className="h-4 w-4 text-blue-700" aria-hidden="true" />
+                      <h3 className="mt-2.5 text-sm font-bold text-navy-900">{localized.name}</h3>
+                      <p className="mt-1 text-xs text-[var(--color-ink-secondary)] line-clamp-2">
+                        {localized.summary}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">
+                      {t(locale, 'section.sectorGuide')} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -333,7 +323,7 @@ export function HomePage({
                 {t(locale, 'section.proof')}
               </h2>
               <p className={`mt-2 max-w-2xl ${TYPOGRAPHY.scale.leadLight}`}>
-                Reference architectures and concept prototypes showing how we design real-world systems—alongside client engagements published only with explicit display permission.
+                {t(locale, 'section.proofSub')}
               </p>
             </div>
             <button
@@ -341,7 +331,7 @@ export function HomePage({
               onClick={() => navigate('/portfolio')}
               className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
             >
-              View Our Work <ArrowRight className="h-4 w-4" />
+              {t(locale, 'section.viewOurWork')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
 
@@ -357,6 +347,9 @@ export function HomePage({
                       src={project.coverImageUrl}
                       alt={pickText(project.title, locale)}
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -368,17 +361,19 @@ export function HomePage({
 
                 <div className="flex flex-1 flex-col p-6">
                   <div className={TYPOGRAPHY.scale.meta}>
-                    <span>{formatProjectTypeLabel(project.projectType)}</span>
+                    <span>{formatProjectTypeLabel(project.projectType, locale)}</span>
                     <span aria-hidden="true"> · </span>
                     <span className="capitalize">{project.category.replace(/-/g, ' ')}</span>
                     <span aria-hidden="true"> · </span>
-                    <span className="font-mono tabular-nums">{project.referenceNumber}</span>
+                    <span dir="ltr" className="font-mono tabular-nums inline-block">
+                      {project.referenceNumber}
+                    </span>
                   </div>
                   <h3 className="mt-2 text-lg font-bold text-navy-900">
                     <button
                       type="button"
                       onClick={() => navigate(`/portfolio?project=${encodeURIComponent(project.slug)}`)}
-                      className="text-left hover:text-blue-700 transition-colors"
+                      className="text-start hover:text-blue-700 transition-colors"
                     >
                       {pickText(project.title, locale)}
                     </button>
@@ -388,7 +383,7 @@ export function HomePage({
                   </p>
                   {project.results && (
                     <p className="mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-emerald-800">
-                      Scope Highlight: {pickText(project.results, locale)}
+                      {t(locale, 'section.scopeHighlight')}: {pickText(project.results, locale)}
                     </p>
                   )}
                 </div>
@@ -403,21 +398,21 @@ export function HomePage({
         <div className={`${SPACING.container} grid gap-10 lg:gap-12 lg:grid-cols-12 items-start`}>
           <div className="lg:col-span-5 space-y-5">
             <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-navy-900`}>
-              Clear Communication, Ethical Safeguards & Long-Term Ownership
+              {t(locale, 'section.whyHeading')}
             </h2>
-            <p className={TYPOGRAPHY.scale.body}>
-              Whether you need a high-clarity website, internal operations software, an authorized security review, or dependable office networking, AFRINOVERA gives you one accountable partner and full project visibility.
-            </p>
+            <p className={TYPOGRAPHY.scale.body}>{t(locale, 'section.whySub')}</p>
             <ul className="space-y-3 pt-2">
-              {[
-                'Dedicated Client Portal for approving quotes, tracking progress, and downloading files',
-                'Owner-authorized cybersecurity checks paired with verified backup planning',
-                'Itemized multi-currency proposals (USD, ETB, EUR) before work begins',
-                'Responsive post-launch support ticketing and preventive IT care',
-              ].map((line) => (
-                <li key={line} className="flex items-start gap-2.5 text-sm text-slate-700">
+              {(
+                [
+                  'section.whyBullet1',
+                  'section.whyBullet2',
+                  'section.whyBullet3',
+                  'section.whyBullet4',
+                ] as const
+              ).map((key) => (
+                <li key={key} className="flex items-start gap-2.5 text-sm text-slate-700">
                   <CheckCircle2 className="h-4 w-4 text-blue-700 shrink-0 mt-0.5" />
-                  <span>{line}</span>
+                  <span>{t(locale, key)}</span>
                 </li>
               ))}
             </ul>
@@ -427,28 +422,28 @@ export function HomePage({
                 onClick={() => navigate('/process')}
                 className={UI.btnLink}
               >
-                Explore Our 8-Step Delivery Process <ArrowRight className="h-4 w-4" />
+                {t(locale, 'section.exploreProcess')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/company/why-afrinovera')}
                 className="inline-flex min-h-[40px] items-center text-sm font-semibold text-slate-600 hover:text-navy-900"
               >
-                Why Choose AFRINOVERA
+                {t(locale, 'section.whyChoose')}
               </button>
             </div>
           </div>
 
           <div className="lg:col-span-7 grid gap-3.5 sm:gap-4 sm:grid-cols-2">
-            {PROCESS_STEPS.map((step, index) => (
+            {PROCESS_STEP_KEYS.map((stepKey, index) => (
               <div
-                key={step}
+                key={stepKey}
                 className={`flex items-center gap-3.5 ${UI.surfaceCard} px-4 py-3.5`}
               >
-                <span className={TYPOGRAPHY.scale.monoIndex}>
+                <span dir="ltr" className={TYPOGRAPHY.scale.monoIndex}>
                   0{index + 1}.
                 </span>
-                <span className="text-sm font-semibold text-navy-900">{step}</span>
+                <span className="text-sm font-semibold text-navy-900">{t(locale, stepKey)}</span>
               </div>
             ))}
           </div>
@@ -464,7 +459,7 @@ export function HomePage({
                 {t(locale, 'section.insights')}
               </h2>
               <p className={`mt-2 ${TYPOGRAPHY.scale.leadLight}`}>
-                Practical security checklists, software planning guides, maintenance tutorials, and technology insights.
+                {t(locale, 'section.insightsSub')}
               </p>
             </div>
             <button
@@ -472,7 +467,7 @@ export function HomePage({
               onClick={() => navigate('/resources')}
               className={`${UI.btnLink} whitespace-nowrap shrink-0 self-start sm:self-auto`}
             >
-              Visit Knowledge Center <ArrowRight className="h-4 w-4" />
+              {t(locale, 'section.visitKnowledgeCenter')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
 
@@ -488,6 +483,9 @@ export function HomePage({
                       src={post.coverImageUrl}
                       alt={pickText(post.title, locale)}
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -496,7 +494,9 @@ export function HomePage({
                   <div className={TYPOGRAPHY.scale.meta}>
                     <span>{pickText(post.categoryName, locale)}</span>
                     <span aria-hidden="true"> · </span>
-                    <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
+                    <span dir="ltr" className="inline-block tabular-nums">
+                      {new Date(post.publishedAt).toLocaleDateString()}
+                    </span>
                     <span aria-hidden="true"> · </span>
                     <span>{post.readTime}</span>
                   </div>
@@ -504,7 +504,7 @@ export function HomePage({
                     <button
                       type="button"
                       onClick={() => navigate(`/resources/${post.slug}`)}
-                      className="text-left hover:text-blue-700 transition-colors"
+                      className="text-start hover:text-blue-700 transition-colors"
                     >
                       {pickText(post.title, locale)}
                     </button>
@@ -534,14 +534,14 @@ export function HomePage({
               onClick={() => navigate('/quote')}
               className={UI.btnPrimary}
             >
-              Request a Quotation
+              {t(locale, 'cta.requestQuotation')}
             </button>
             <button
               type="button"
               onClick={() => navigate('/contact')}
               className={UI.btnSecondaryDark}
             >
-              Contact Us
+              {t(locale, 'cta.contactUs')}
             </button>
           </div>
         </div>

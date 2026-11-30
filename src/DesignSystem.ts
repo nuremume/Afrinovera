@@ -41,8 +41,8 @@ export const BRAND_COLORS = {
 
 export const TYPOGRAPHY = {
   fonts: {
-    display: "'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif",
-    sans: "'Public Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif",
+    display: "'Plus Jakarta Sans', 'Noto Sans Arabic', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif",
+    sans: "'Public Sans', 'Noto Sans Arabic', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif",
     mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
   },
   scale: {

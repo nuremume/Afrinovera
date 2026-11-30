@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -11,8 +11,8 @@
   --color-cyan-500: #06B6D4;
   --color-cyan-400: #22D3EE;
 
-  --font-display: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Public Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Public Sans', 'Noto Sans Arabic', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -51,6 +51,22 @@
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+  }
+
+  /* Preserve LTR rendering and isolation for emails, URLs, phones, logos, and technical IDs in RTL */
+  .ltr-isolate,
+  [dir="ltr"],
+  input[type="email"],
+  input[type="url"],
+  input[type="tel"],
+  [dir="rtl"] .font-mono {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  img[src*="/brand/"] {
+    direction: ltr;
+    transform: none;
   }
 
   /* Normalize WebKit/Safari search input decorations so custom clear controls align cleanly */

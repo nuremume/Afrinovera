@@ -1,13 +1,15 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { MailCheck, Plus, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { SupportTicketItem } from '../types';
+import type { Locale, ServiceItem, SupportTicketItem } from '../types';
+import { t } from '../i18n/translations';
 import { apiRequest } from '../lib/api';
 import type { ClientDashboardData, ClientDocumentItem, ClientPortalTab } from '../lib/clientPortalTypes';
 import { formatEnumLabel, getErrorMessage } from '../lib/format';
 import { SeoHead } from '../lib/seo';
 import { useAuth, type AuthUser } from '../context/AuthContext';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
+import { DismissibleNotice } from '../components/ui/DismissibleNotice';
 import { ClientOverviewTab } from '../components/client/ClientOverviewTab';
 import { ClientRequestsTab } from '../components/client/ClientRequestsTab';
 import { ClientQuotationsTab } from '../components/client/ClientQuotationsTab';
@@ -17,7 +19,13 @@ import { ClientSupportTab } from '../components/client/ClientSupportTab';
 import { ClientNotificationsTab } from '../components/client/ClientNotificationsTab';
 import { ClientProfileTab } from '../components/client/ClientProfileTab';
 
-export function ClientPortalPage() {
+export function ClientPortalPage({
+  locale = 'en',
+  services = [],
+}: {
+  locale?: Locale;
+  services?: ServiceItem[];
+}) {
   const { token, user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -104,7 +112,6 @@ export function ClientPortalPage() {
 
   function flash(msg: string) {
     setNotice(msg);
-    setTimeout(() => setNotice(null), 3500);
   }
 
   async function authorizedDownload(path: string, filename: string) {
@@ -177,6 +184,7 @@ export function ClientPortalPage() {
     setBusyAction(`cancel-${id}`);
     try {
       await apiRequest(`/api/v1/client/requests/${id}/cancel`, { method: 'PATCH', token });
+      flash('Service request cancelled.');
       await loadDashboard();
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to cancel request.'));
@@ -271,6 +279,7 @@ export function ClientPortalPage() {
         body: JSON.stringify({ body }),
       });
       setReplyDrafts((prev) => ({ ...prev, [ticketId]: '' }));
+      flash('Ticket reply sent.');
       await loadDashboard();
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to send reply.'));
@@ -310,7 +319,7 @@ export function ClientPortalPage() {
       updateUser(res.user);
       setMfaEnabled(Boolean(res.user.mfaEnabled));
       setProfSaved(true);
-      setTimeout(() => setProfSaved(false), 2500);
+      flash('Profile preferences saved.');
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to save profile.'));
     } finally {
@@ -318,25 +327,33 @@ export function ClientPortalPage() {
     }
   }
 
+  function toPrintableHtmlFilename(name: string) {
+    const clean = name.replace(/\.[^.]+$/, '').trim() || 'AFRINOVERA-Deliverable';
+    return `${clean}.html`;
+  }
+
   function handleDownloadDocument(doc: ClientDocumentItem) {
     if (doc.quotationId) {
-      void authorizedDownload(`/api/v1/client/quotations/${doc.quotationId}/document`, doc.name);
+      void authorizedDownload(`/api/v1/client/quotations/${doc.quotationId}/document`, toPrintableHtmlFilename(doc.name));
     } else if (doc.projectId) {
-      void authorizedDownload(`/api/v1/client/documents/${doc.projectId}/${doc.id}/download`, doc.name);
+      void authorizedDownload(
+        `/api/v1/client/documents/${doc.projectId}/${doc.id}/download`,
+        toPrintableHtmlFilename(doc.name)
+      );
     }
   }
 
   const unreadCount = dashboard.notifications.filter((n) => !n.isRead).length;
 
   const navTabs: ReadonlyArray<{ id: ClientPortalTab; label: string }> = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'requests', label: 'Requests' },
-    { id: 'quotations', label: 'Quotations' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'documents', label: 'Documents' },
-    { id: 'support', label: 'Support' },
-    { id: 'notifications', label: unreadCount > 0 ? `Notifications (${unreadCount})` : 'Notifications' },
-    { id: 'profile', label: 'Profile & Security' },
+    { id: 'overview', label: t(locale, 'portal.overview') },
+    { id: 'requests', label: t(locale, 'portal.requests') },
+    { id: 'quotations', label: t(locale, 'portal.quotations') },
+    { id: 'projects', label: t(locale, 'portal.projects') },
+    { id: 'documents', label: t(locale, 'portal.files') },
+    { id: 'support', label: t(locale, 'portal.tickets') },
+    { id: 'notifications', label: unreadCount > 0 ? `${t(locale, 'portal.messages')} (${unreadCount})` : t(locale, 'portal.messages') },
+    { id: 'profile', label: t(locale, 'portal.profile') },
   ];
 
   return (
@@ -352,13 +369,14 @@ export function ClientPortalPage() {
         <div className={`${SPACING.container} py-4 flex flex-wrap items-center justify-between gap-4`}>
           <div className="min-w-0">
             <p className={`${TYPOGRAPHY.scale.meta} truncate`}>
-              Client Portal · {user?.email} · {emailVerified ? 'Verified Account' : 'Verification Pending'}
+              {t(locale, 'portal.title')} · <span dir="ltr" className="inline-block">{user?.email}</span> ·{' '}
+              {emailVerified ? 'Verified Account' : 'Verification Pending'}
             </p>
             <h1 className="font-display text-xl font-bold text-navy-900 truncate">Welcome, {user?.fullName}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button type="button" onClick={() => navigate('/quote')} className={UI.btnPrimaryCompact}>
-              <Plus className="h-3.5 w-3.5" /> New Request
+              <Plus className="h-3.5 w-3.5" /> {t(locale, 'nav.quote')}
             </button>
             <button
               type="button"
@@ -368,7 +386,7 @@ export function ClientPortalPage() {
               }}
               className={`${UI.btnSecondaryLight} min-h-[40px] px-3.5 py-2 text-xs`}
             >
-              <LogOut className="h-3.5 w-3.5" /> Sign Out
+              <LogOut className="h-3.5 w-3.5" /> {t(locale, 'common.signOut')}
             </button>
           </div>
         </div>
@@ -404,20 +422,21 @@ export function ClientPortalPage() {
                 disabled={busyAction === 'resend-verify'}
                 className="text-xs font-semibold text-blue-700 hover:underline"
               >
-                {busyAction === 'resend-verify' ? 'Sending...' : 'Issue Verification Token'}
+                {busyAction === 'resend-verify' ? t(locale, 'common.loading') : 'Issue Verification Token'}
               </button>
             </div>
             {verifyTokenHint && (
               <p className="text-xs text-amber-900 font-mono break-all">
-                Local preview verification token: {verifyTokenHint}
+                Verification token issued for this session: <span dir="ltr">{verifyTokenHint}</span>
               </p>
             )}
             <form onSubmit={submitVerificationToken} className="flex flex-wrap gap-2">
               <input
+                dir="ltr"
                 value={verifyTokenInput}
                 onChange={(e) => setVerifyTokenInput(e.target.value)}
                 placeholder="Paste verification token..."
-                className={`${UI.input} max-w-xs min-h-[38px] bg-white`}
+                className={`${UI.input} max-w-xs min-h-[38px] bg-white font-mono`}
               />
               <button type="submit" disabled={busyAction === 'confirm-verify'} className={UI.btnPrimaryCompact}>
                 Verify Email
@@ -426,8 +445,18 @@ export function ClientPortalPage() {
           </div>
         )}
 
-        {notice && <div className={UI.alertSuccess}>{notice}</div>}
-        {error && <div className={UI.alertError}>{error}</div>}
+        <DismissibleNotice
+          variant="success"
+          message={notice}
+          locale={locale}
+          onDismiss={() => setNotice(null)}
+        />
+        <DismissibleNotice
+          variant="error"
+          message={error}
+          locale={locale}
+          onDismiss={() => setError(null)}
+        />
 
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -439,6 +468,7 @@ export function ClientPortalPage() {
           <>
             {tab === 'overview' && (
               <ClientOverviewTab
+                locale={locale}
                 requests={dashboard.requests}
                 quotations={dashboard.quotations}
                 projects={dashboard.projects}
@@ -452,6 +482,8 @@ export function ClientPortalPage() {
             {tab === 'requests' && (
               <ClientRequestsTab
                 requests={dashboard.requests}
+                services={services}
+                locale={locale}
                 busyAction={busyAction}
                 onCancelRequest={cancelRequest}
                 onNavigateQuote={() => navigate('/quote')}
@@ -461,6 +493,7 @@ export function ClientPortalPage() {
             {tab === 'quotations' && (
               <ClientQuotationsTab
                 quotations={dashboard.quotations}
+                locale={locale}
                 clarifyDrafts={clarifyDrafts}
                 busyAction={busyAction}
                 onChangeClarifyDraft={(id, value) => setClarifyDrafts((prev) => ({ ...prev, [id]: value }))}
@@ -473,24 +506,34 @@ export function ClientPortalPage() {
             {tab === 'projects' && (
               <ClientProjectsTab
                 projects={dashboard.projects}
+                services={services}
+                locale={locale}
                 projectMsgDrafts={projectMsgDrafts}
                 busyAction={busyAction}
                 onChangeMessageDraft={(id, value) => setProjectMsgDrafts((prev) => ({ ...prev, [id]: value }))}
                 onSendProjectMessage={sendProjectMessage}
                 onDownloadFile={(projectId, fileId, filename) =>
-                  void authorizedDownload(`/api/v1/client/documents/${projectId}/${fileId}/download`, filename)
+                  void authorizedDownload(
+                    `/api/v1/client/documents/${projectId}/${fileId}/download`,
+                    toPrintableHtmlFilename(filename)
+                  )
                 }
                 onViewRequests={() => setTab('requests')}
               />
             )}
 
             {tab === 'documents' && (
-              <ClientDocumentsTab documents={dashboard.documents} onDownloadDocument={handleDownloadDocument} />
+              <ClientDocumentsTab
+                documents={dashboard.documents}
+                locale={locale}
+                onDownloadDocument={handleDownloadDocument}
+              />
             )}
 
             {tab === 'support' && (
               <ClientSupportTab
                 tickets={dashboard.tickets}
+                locale={locale}
                 ticketCategory={ticketCategory}
                 ticketPriority={ticketPriority}
                 ticketSubject={ticketSubject}

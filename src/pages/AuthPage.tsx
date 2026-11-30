@@ -1,15 +1,69 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Loader2, Lock, MailCheck, ShieldCheck, UserPlus } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Lock, MailCheck, ShieldCheck, UserPlus } from 'lucide-react';
+import type { Locale } from '../types';
+import { t } from '../i18n/translations';
 import { apiRequest } from '../lib/api';
 import { COUNTRIES } from '../lib/countries';
 import { SeoHead } from '../lib/seo';
 import { useAuth, type AuthUser } from '../context/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
+import { Alert, Button, FormField, SelectField, TextInput } from '../components/ui';
 
 type AuthMode = 'client' | 'register' | 'admin' | 'forgot-password' | 'reset-password' | 'verify-email';
 
-export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode }) {
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  minLength,
+  required = true,
+  placeholder,
+  autoComplete,
+}: {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+  minLength?: number;
+  required?: boolean;
+  placeholder?: string;
+  autoComplete?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <TextInput
+        id={id}
+        required={required}
+        minLength={minLength}
+        type={visible ? 'text' : 'password'}
+        dir="ltr"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        className="pe-11"
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((prev) => !prev)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        className="absolute end-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-navy-900"
+      >
+        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
+export function AuthPage({
+  defaultMode = 'client',
+  locale = 'en',
+}: {
+  defaultMode?: AuthMode;
+  locale?: Locale;
+}) {
   const { token, isStaff, setSession } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -229,12 +283,12 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
       />
       <div className={`w-full max-w-md ${UI.surfaceCard} ${SPACING.cardPadLg} shadow-sm`}>
         <div className="mb-6">
-          <p className={TYPOGRAPHY.scale.eyebrowLight}>Account Access</p>
+          <p className={TYPOGRAPHY.scale.eyebrowLight}>{t(locale, 'auth.portalTitle')}</p>
           <h1 className="mt-1 font-display text-2xl font-bold text-navy-900">
             {tab === 'client'
-              ? 'Client Portal Sign In'
+              ? t(locale, 'auth.clientLogin')
               : tab === 'register'
-              ? 'Create Client Account'
+              ? t(locale, 'auth.register')
               : tab === 'forgot-password'
               ? 'Recover Password'
               : tab === 'reset-password'
@@ -243,7 +297,7 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
               ? 'Verify Email Address'
               : isFirstRunClaim
               ? 'Set Up Administrator Account'
-              : 'Administrator Sign In'}
+              : t(locale, 'auth.adminLogin')}
           </h1>
           <p className={`mt-1.5 ${TYPOGRAPHY.scale.meta} text-[var(--color-ink-secondary)]`}>
             {tab === 'client'
@@ -274,7 +328,7 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
               tab === 'client' ? UI.tabActive : UI.tabInactive
             }`}
           >
-            Client Login
+            {t(locale, 'auth.clientLogin')}
           </button>
           <button
             type="button"
@@ -286,7 +340,7 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
               tab === 'register' ? UI.tabActive : UI.tabInactive
             }`}
           >
-            Register
+            {t(locale, 'auth.register')}
           </button>
           <button
             type="button"
@@ -298,23 +352,38 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
               tab === 'admin' ? UI.tabActive : UI.tabInactive
             }`}
           >
-            Admin
+            {t(locale, 'auth.adminLogin')}
           </button>
         </div>
 
-        {error && <div className={`mb-5 ${UI.alertError}`}>{error}</div>}
-        {infoMessage && <div className={`mb-5 ${UI.alertSuccess}`}>{infoMessage}</div>}
+        {error && <Alert className="mb-5">{error}</Alert>}
+        {infoMessage && <Alert variant="success" className="mb-5">{infoMessage}</Alert>}
 
         {tab === 'client' && (
           <form onSubmit={handleClientLogin} className="space-y-4">
-            <div>
-              <label className={UI.label}>Email</label>
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={UI.input} />
-            </div>
-            <div>
-              <label className={UI.label}>Password</label>
-              <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={UI.input} />
-            </div>
+            <FormField label="Email Address" required>
+              {(id) => (
+                <TextInput
+                  id={id}
+                  required
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField label="Password" required>
+              {(id) => (
+                <PasswordInput
+                  id={id}
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="current-password"
+                />
+              )}
+            </FormField>
             <div className="flex items-center justify-between text-xs">
               <button
                 type="button"
@@ -339,45 +408,84 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
                 Verify email
               </button>
             </div>
-            <button type="submit" disabled={loading} className={`${UI.btnPrimary} w-full`}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-              Sign In to Portal
-            </button>
+            <Button type="submit" loading={loading} fullWidth>
+              <Lock className="h-4 w-4" />
+              {t(locale, 'auth.clientLogin')}
+            </Button>
           </form>
         )}
 
         {tab === 'register' && (
           <form onSubmit={handleClientRegister} className="space-y-4">
-            <div>
-              <label className={UI.label}>Full Name *</label>
-              <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className={UI.input} />
-            </div>
-            <div>
-              <label className={UI.label}>Email *</label>
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={UI.input} />
-            </div>
+            <FormField label="Full Name" required>
+              {(id) => (
+                <TextInput
+                  id={id}
+                  required
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField label="Email Address" required>
+              {(id) => (
+                <TextInput
+                  id={id}
+                  required
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              )}
+            </FormField>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className={UI.label}>Country</label>
-                <select value={country} onChange={(e) => setCountry(e.target.value)} className={UI.select}>
-                  {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.name}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={UI.label}>Phone</label>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} className={UI.input} />
-              </div>
+              <FormField label="Country">
+                {(id) => (
+                  <SelectField id={id} value={country} onChange={(e) => setCountry(e.target.value)}>
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.name}>{c.name}</option>
+                    ))}
+                  </SelectField>
+                )}
+              </FormField>
+              <FormField label="Phone">
+                {(id) => (
+                  <TextInput
+                    id={id}
+                    type="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    placeholder="Phone number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                )}
+              </FormField>
             </div>
-            <div>
-              <label className={UI.label}>Organization</label>
-              <input value={organizationName} onChange={(e) => setOrganizationName(e.target.value)} className={UI.input} />
-            </div>
-            <div>
-              <label className={UI.label}>Password (min 8 chars) *</label>
-              <input required minLength={8} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={UI.input} />
-            </div>
+            <FormField label="Organization (Optional)">
+              {(id) => (
+                <TextInput
+                  id={id}
+                  autoComplete="organization"
+                  value={organizationName}
+                  onChange={(e) => setOrganizationName(e.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField label="Password (min 8 characters)" required>
+              {(id) => (
+                <PasswordInput
+                  id={id}
+                  minLength={8}
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="new-password"
+                />
+              )}
+            </FormField>
             <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -388,10 +496,10 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
               />
               <span>I agree to AFRINOVERA processing my portal registration under the Privacy Policy.</span>
             </label>
-            <button type="submit" disabled={loading} className={`${UI.btnPrimary} w-full`}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              Create Client Account
-            </button>
+            <Button type="submit" loading={loading} fullWidth>
+              <UserPlus className="h-4 w-4" />
+              {t(locale, 'auth.register')}
+            </Button>
           </form>
         )}
 
@@ -400,15 +508,28 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
             <p className={TYPOGRAPHY.scale.body}>
               Enter your registered email address to request a password reset token.
             </p>
-            <div>
-              <label className={UI.label}>Email *</label>
-              <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={UI.input} />
-            </div>
-            <button type="submit" disabled={loading} className={`${UI.btnPrimary} w-full`}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+            <FormField label="Email Address" required>
+              {(id) => (
+                <TextInput
+                  id={id}
+                  required
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              )}
+            </FormField>
+            <Button type="submit" loading={loading} fullWidth>
+              <KeyRound className="h-4 w-4" />
               Issue Reset Token
-            </button>
-            <button type="button" onClick={() => setTab('client')} className="w-full text-center text-xs font-semibold text-slate-600 hover:text-navy-900">
+            </Button>
+            <button
+              type="button"
+              onClick={() => setTab('client')}
+              className="w-full text-center text-xs font-semibold text-slate-600 hover:text-navy-900"
+            >
               Back to Sign In
             </button>
           </form>
@@ -417,45 +538,73 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
         {tab === 'reset-password' && (
           <form onSubmit={handleResetPassword} className="space-y-4">
             {issuedTokenHint && (
-              <div className="rounded-[var(--radius-control)] border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 break-all">
-                Local Preview Reset Token (direct email delivery will be connected in a later update):{' '}
-                <span className="font-mono font-semibold">{issuedTokenHint}</span>
-              </div>
+              <Alert variant="info" className="text-xs break-all">
+                Password reset token issued for this session:{' '}
+                <span dir="ltr" className="font-mono font-semibold">{issuedTokenHint}</span>
+              </Alert>
             )}
-            <div>
-              <label className={UI.label}>Reset Token *</label>
-              <input required value={actionToken} onChange={(e) => setActionToken(e.target.value)} className={`${UI.input} font-mono`} />
-            </div>
-            <div>
-              <label className={UI.label}>New Password (min 8 chars) *</label>
-              <input required minLength={8} type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={UI.input} />
-            </div>
-            <button type="submit" disabled={loading} className={`${UI.btnPrimary} w-full`}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+            <FormField label="Reset Token" required>
+              {(id) => (
+                <TextInput
+                  id={id}
+                  required
+                  dir="ltr"
+                  value={actionToken}
+                  onChange={(e) => setActionToken(e.target.value)}
+                  className="font-mono"
+                />
+              )}
+            </FormField>
+            <FormField label="New Password (min 8 characters)" required>
+              {(id) => (
+                <PasswordInput
+                  id={id}
+                  minLength={8}
+                  value={newPassword}
+                  onChange={setNewPassword}
+                  autoComplete="new-password"
+                />
+              )}
+            </FormField>
+            <Button type="submit" loading={loading} fullWidth>
+              <KeyRound className="h-4 w-4" />
               Update Password
-            </button>
+            </Button>
           </form>
         )}
 
         {tab === 'verify-email' && (
           <form onSubmit={handleVerifyEmail} className="space-y-4">
             {issuedTokenHint && (
-              <div className="rounded-[var(--radius-control)] border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 break-all">
-                Local Preview Verification Token (direct email delivery will be connected in a later update):{' '}
-                <span className="font-mono font-semibold">{issuedTokenHint}</span>
-              </div>
+              <Alert variant="info" className="text-xs break-all">
+                Verification token issued for this session:{' '}
+                <span dir="ltr" className="font-mono font-semibold">{issuedTokenHint}</span>
+              </Alert>
             )}
-            <div>
-              <label className={UI.label}>Verification Token *</label>
-              <input required value={actionToken} onChange={(e) => setActionToken(e.target.value)} className={`${UI.input} font-mono`} />
-            </div>
-            <button type="submit" disabled={loading} className={`${UI.btnPrimary} w-full`}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
+            <FormField label="Verification Token" required>
+              {(id) => (
+                <TextInput
+                  id={id}
+                  required
+                  dir="ltr"
+                  value={actionToken}
+                  onChange={(e) => setActionToken(e.target.value)}
+                  className="font-mono"
+                />
+              )}
+            </FormField>
+            <Button type="submit" loading={loading} fullWidth>
+              <MailCheck className="h-4 w-4" />
               Confirm Email Verification
-            </button>
+            </Button>
             {token && (
-              <button type="button" onClick={() => navigate('/client')} className="w-full text-center text-xs font-semibold text-blue-700 hover:underline">
-                Continue to Client Portal →
+              <button
+                type="button"
+                onClick={() => navigate('/client')}
+                className="w-full inline-flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-blue-700 hover:underline"
+              >
+                <span>{t(locale, 'nav.portal')}</span>
+                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </button>
             )}
           </form>
@@ -463,57 +612,70 @@ export function AuthPage({ defaultMode = 'client' }: { defaultMode?: AuthMode })
 
         {tab === 'admin' && (
           <form onSubmit={handleAdminSubmit} className="space-y-4">
-            {adminStatusError && (
-              <div className={UI.alertError}>{adminStatusError}</div>
-            )}
+            {adminStatusError && <Alert>{adminStatusError}</Alert>}
             {isFirstRunClaim ? (
-              <div className="rounded-[var(--radius-control)] border border-blue-200 bg-blue-50 p-3.5 text-xs text-blue-900 leading-relaxed">
+              <Alert variant="info" className="text-xs leading-relaxed">
                 <strong>First-Run Setup:</strong> No administrator password is set yet. Claim your Super Administrator credentials below to manage quotations, projects, clients, and CMS content.
-              </div>
+              </Alert>
             ) : (
               adminStatus?.claimedEmailHint && (
                 <p className={TYPOGRAPHY.scale.meta}>
-                  Registered Admin: <span className="font-mono break-all">{adminStatus.claimedEmailHint}</span>
+                  Registered Admin: <span dir="ltr" className="font-mono break-all">{adminStatus.claimedEmailHint}</span>
                 </p>
               )
             )}
 
             {isFirstRunClaim && (
-              <div>
-                <label className={UI.label}>Administrator Name *</label>
-                <input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g., Nuur Tech" className={UI.input} />
-              </div>
+              <FormField label="Administrator Name" required>
+                {(id) => (
+                  <TextInput
+                    id={id}
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Full name"
+                  />
+                )}
+              </FormField>
             )}
 
             {!adminStatus?.envPasscodeActive && (
-              <div>
-                <label className={UI.label}>Staff / Administrator Email *</label>
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@afrinovera.com" className={UI.input} />
-              </div>
+              <FormField label="Staff / Administrator Email" required>
+                {(id) => (
+                  <TextInput
+                    id={id}
+                    required
+                    type="email"
+                    dir="ltr"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@afrinovera.com"
+                  />
+                )}
+              </FormField>
             )}
 
-            <div>
-              <label className={UI.label}>
-                {adminStatus?.envPasscodeActive ? 'Administrator Passcode *' : 'Password (min 8 chars) *'}
-              </label>
-              <input
-                required
-                minLength={adminStatus?.envPasscodeActive ? 1 : 8}
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={UI.input}
-              />
-            </div>
+            <FormField label={adminStatus?.envPasscodeActive ? 'Administrator Passcode' : 'Password (min 8 characters)'} required>
+              {(id) => (
+                <PasswordInput
+                  id={id}
+                  minLength={adminStatus?.envPasscodeActive ? 1 : 8}
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="current-password"
+                />
+              )}
+            </FormField>
 
-            <button type="submit" disabled={loading || !adminStatus} className={`${UI.btnNavy} w-full`}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            <Button type="submit" variant="navy" loading={loading} disabled={!adminStatus} fullWidth>
+              <ShieldCheck className="h-4 w-4" />
               {!adminStatus
                 ? 'Checking Admin Setup...'
                 : isFirstRunClaim
                 ? 'Claim & Open Admin Console'
                 : 'Sign In to Admin Console'}
-            </button>
+            </Button>
           </form>
         )}
       </div>

@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Download, Plus, Send, Trash2 } from 'lucide-react';
-import type { QuotationItem, QuotationStatus } from '../../types';
-import { formatEnumLabel } from '../../lib/format';
+import { Download, Plus, Search, Send, Trash2 } from 'lucide-react';
+import type { Locale, QuotationItem, QuotationStatus } from '../../types';
+import { t } from '../../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../../DesignSystem';
+import { StatusLabel } from '../ui/StatusLabel';
 
 export interface CreateQuotationPayload {
   serviceRequestId?: string;
@@ -28,6 +29,7 @@ export interface QuotationPrefill {
 interface AdminQuotationsSectionProps {
   quotations: QuotationItem[];
   prefill: QuotationPrefill | null;
+  locale?: Locale;
   onValidationError: (message: string) => void;
   onCreateQuotation: (payload: CreateQuotationPayload) => Promise<boolean>;
   onUpdateQuotationStatus: (id: string, status: QuotationStatus) => void;
@@ -40,6 +42,7 @@ const QUOTATION_STATUS_OPTIONS: QuotationStatus[] = [
   'QUOTATION_PREPARED',
   'SENT',
   'ACCEPTED',
+  'REVISION_REQUESTED',
   'REJECTED',
   'EXPIRED',
   'CLOSED',
@@ -48,6 +51,7 @@ const QUOTATION_STATUS_OPTIONS: QuotationStatus[] = [
 export function AdminQuotationsSection({
   quotations,
   prefill,
+  locale = 'en',
   onValidationError,
   onCreateQuotation,
   onUpdateQuotationStatus,
@@ -65,6 +69,9 @@ export function AdminQuotationsSection({
   const [qtItems, setQtItems] = useState([
     { description: 'Architecture & Core Development', quantity: 1, unitPrice: 1200 },
   ]);
+
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   useEffect(() => {
     if (prefill) {
@@ -111,6 +118,15 @@ export function AdminQuotationsSection({
     }
   }
 
+  const qSearch = search.trim().toLowerCase();
+  const filteredQuotations = quotations.filter((q) => {
+    const matchesStatus = statusFilter === 'ALL' || q.status === statusFilter;
+    const matchesQuery =
+      !qSearch ||
+      `${q.referenceNumber} ${q.title} ${q.clientEmail || ''} ${q.currency}`.toLowerCase().includes(qSearch);
+    return matchesStatus && matchesQuery;
+  });
+
   return (
     <div className="space-y-8 max-w-4xl">
       <form onSubmit={handleSubmit} className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-5`}>
@@ -145,6 +161,7 @@ export function AdminQuotationsSection({
             <label className={UI.labelCompact}>Client Email</label>
             <input
               type="email"
+              dir="ltr"
               value={qtClientEmail}
               onChange={(e) => setQtClientEmail(e.target.value)}
               placeholder="client@organization.com"
@@ -154,6 +171,7 @@ export function AdminQuotationsSection({
           <div>
             <label className={UI.labelCompact}>Linked Request ID (Optional)</label>
             <input
+              dir="ltr"
               value={qtRequestId}
               onChange={(e) => setQtRequestId(e.target.value)}
               className={`${UI.input} font-mono`}
@@ -163,6 +181,7 @@ export function AdminQuotationsSection({
             <label className={UI.labelCompact}>Valid Until (Optional)</label>
             <input
               type="date"
+              dir="ltr"
               value={qtValidUntil}
               onChange={(e) => setQtValidUntil(e.target.value)}
               className={UI.input}
@@ -202,6 +221,7 @@ export function AdminQuotationsSection({
                 <div className="col-span-4 sm:col-span-2">
                   <input
                     type="number"
+                    dir="ltr"
                     min={1}
                     value={it.quantity}
                     onChange={(e) =>
@@ -215,6 +235,7 @@ export function AdminQuotationsSection({
                 <div className="col-span-4 sm:col-span-2">
                   <input
                     type="number"
+                    dir="ltr"
                     min={0}
                     step="0.01"
                     value={it.unitPrice}
@@ -226,7 +247,7 @@ export function AdminQuotationsSection({
                     className={`${UI.input} min-h-[42px] px-2.5 font-mono tabular-nums`}
                   />
                 </div>
-                <div className="col-span-3 sm:col-span-1 text-right font-mono text-xs font-semibold tabular-nums">
+                <div dir="ltr" className="col-span-3 sm:col-span-1 text-end font-mono text-xs font-semibold tabular-nums">
                   {(it.quantity * it.unitPrice).toFixed(0)}
                 </div>
                 <button
@@ -263,7 +284,7 @@ export function AdminQuotationsSection({
           <div className="rounded-[var(--radius-control)] bg-[var(--color-surface-muted)] p-3.5 text-sm space-y-2 h-fit">
             <div className="flex justify-between">
               <span className="text-[var(--color-ink-secondary)]">Subtotal</span>
-              <span className="font-mono tabular-nums">
+              <span dir="ltr" className="font-mono tabular-nums">
                 {qtCurrency} {subtotal.toFixed(2)}
               </span>
             </div>
@@ -272,25 +293,27 @@ export function AdminQuotationsSection({
               <div className="flex gap-2">
                 <input
                   type="number"
+                  dir="ltr"
                   min={0}
                   aria-label="Tax amount"
                   value={qtTax}
                   onChange={(e) => setQtTax(Number(e.target.value) || 0)}
-                  className="w-20 min-h-[36px] rounded border border-[var(--color-border-strong)] bg-white px-2 py-0.5 text-right font-mono text-base sm:text-xs"
+                  className="w-20 min-h-[36px] rounded border border-[var(--color-border-strong)] bg-white px-2 py-0.5 text-end font-mono text-base sm:text-xs"
                 />
                 <input
                   type="number"
+                  dir="ltr"
                   min={0}
                   aria-label="Discount amount"
                   value={qtDiscount}
                   onChange={(e) => setQtDiscount(Number(e.target.value) || 0)}
-                  className="w-20 min-h-[36px] rounded border border-[var(--color-border-strong)] bg-white px-2 py-0.5 text-right font-mono text-base sm:text-xs"
+                  className="w-20 min-h-[36px] rounded border border-[var(--color-border-strong)] bg-white px-2 py-0.5 text-end font-mono text-base sm:text-xs"
                 />
               </div>
             </div>
             <div className="flex justify-between border-t border-[var(--color-border)] pt-1.5 font-bold text-navy-900">
               <span>Total</span>
-              <span className="font-mono tabular-nums">
+              <span dir="ltr" className="font-mono tabular-nums">
                 {qtCurrency} {total.toFixed(2)}
               </span>
             </div>
@@ -302,25 +325,65 @@ export function AdminQuotationsSection({
         </button>
       </form>
 
-      <div className={`${UI.surfaceCard} ${SPACING.cardPad}`}>
-        <h3 className="font-display text-base font-bold text-navy-900 mb-3">
-          Issued Quotations ({quotations.length})
-        </h3>
+      <div className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base font-bold text-navy-900">
+            Issued Quotations ({filteredQuotations.length}/{quotations.length})
+          </h3>
+        </div>
+
+        {quotations.length > 0 && (
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t(locale, 'common.searchRecords')}
+                className={`${UI.input} ps-9 min-h-[40px]`}
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className={`${UI.select} sm:w-52 min-h-[40px]`}
+            >
+              <option value="ALL">{t(locale, 'common.allStatuses')}</option>
+              {QUOTATION_STATUS_OPTIONS.map((st) => (
+                <option key={st} value={st}>
+                  {t(locale, `status.${st}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {quotations.length === 0 ? (
           <p className={TYPOGRAPHY.scale.body}>
             No quotations have been issued yet. Use the builder above to prepare and send your first itemized quotation.
           </p>
+        ) : filteredQuotations.length === 0 ? (
+          <p className={TYPOGRAPHY.scale.body}>{t(locale, 'common.noMatches')}</p>
         ) : (
           <div className="space-y-3 text-sm">
-            {quotations.map((q) => (
+            {filteredQuotations.map((q) => (
               <div key={q.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 py-2.5">
-                <div>
-                  <span className="font-mono text-xs text-blue-700">{q.referenceNumber}</span>
-                  <span className="ml-2 font-semibold text-navy-900">{q.title}</span>
-                  {q.clientEmail && <p className={TYPOGRAPHY.scale.meta}>{q.clientEmail}</p>}
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span dir="ltr" className="font-mono text-xs text-blue-700 inline-block">{q.referenceNumber}</span>
+                    <StatusLabel status={q.status} locale={locale} />
+                  </div>
+                  <p className="font-semibold text-navy-900">{q.title}</p>
+                  {q.clientEmail && <p dir="ltr" className={`${TYPOGRAPHY.scale.meta} inline-block`}>{q.clientEmail}</p>}
+                  {q.clarificationNote && (
+                    <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1 mt-1">
+                      {q.clarificationNote}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-mono text-xs font-semibold tabular-nums">
+                  <span dir="ltr" className="font-mono text-xs font-semibold tabular-nums">
                     {q.currency} {q.totalAmount.toFixed(2)}
                   </span>
                   <select
@@ -330,7 +393,7 @@ export function AdminQuotationsSection({
                   >
                     {QUOTATION_STATUS_OPTIONS.map((st) => (
                       <option key={st} value={st}>
-                        {formatEnumLabel(st)}
+                        {t(locale, `status.${st}`)}
                       </option>
                     ))}
                   </select>

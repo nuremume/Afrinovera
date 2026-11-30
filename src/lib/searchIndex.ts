@@ -3,10 +3,12 @@ import type {
   FaqItem,
   IndustryItem,
   Locale,
+  LocalizedText,
   ProjectItem,
   ServiceItem,
 } from '../types';
-import { pickText } from '../i18n/translations';
+import { pickText, t } from '../i18n/translations';
+import { getAllIndustrySearchStrings, getLocalizedIndustry } from '../i18n/industries';
 
 export type SearchResultKind = 'service' | 'industry' | 'portfolio' | 'insight' | 'company';
 
@@ -20,65 +22,105 @@ export interface SearchResultItem {
   searchableText: string;
 }
 
-function allLocalizedStrings(text?: { en?: string; om?: string; am?: string } | null): string {
+function allLocalizedStrings(text?: LocalizedText | null): string {
   if (!text) return '';
-  return [text.en, text.om, text.am].filter(Boolean).join(' ');
+  return [text.en, text.om, text.am, text.ar].filter(Boolean).join(' ');
 }
 
-const STATIC_DIRECTORY_ITEMS: SearchResultItem[] = [
+interface StaticDirectoryDefinition {
+  id: string;
+  kind: SearchResultKind;
+  titleKey: string;
+  subtitle: Record<Locale, string>;
+  meta: Record<Locale, string>;
+  href: string;
+  extraTerms: string;
+}
+
+const STATIC_DIRECTORY_ITEMS: StaticDirectoryDefinition[] = [
   {
     id: 'page-company',
     kind: 'company',
-    title: 'About AFRINOVERA Technologies',
-    subtitle: 'Our story, vision, mission, eight core values, approach, governance, and downloadable company profile.',
-    meta: 'Company',
+    titleKey: 'nav.companyStory',
+    subtitle: {
+      en: 'Our story, vision, mission, eight core values, approach, governance, and downloadable company profile.',
+      om: 'Seenaa keenya, mul’ata, ergama, duudhaalee saddeet, mala hojii fi piroofaayilii dhaabbataa.',
+      am: 'ታሪካችን፣ ራዕያችን፣ ተልዕኳችን፣ ስምንት እሴቶቻችን፣ አሰራራችን እና የኩባንያ መገለጫ።',
+      ar: 'قصتنا ورؤيتنا ورسالتنا وقيمنا الثماني ومنهجيتنا والحوكمة والملف التعريفي للشركة.',
+    },
+    meta: { en: 'Company', om: 'Dhaabbata', am: 'ኩባንያ', ar: 'الشركة' },
     href: '/company',
-    searchableText: 'about company overview our story vision mission values approach why choose governance history corporate responsibility profile',
+    extraTerms: 'about company overview our story vision mission values approach governance profile حول الشركة من نحن الرؤية الرسالة القيم',
   },
   {
     id: 'page-company-approach',
     kind: 'company',
-    title: 'Our Approach & Why Choose AFRINOVERA',
-    subtitle: 'How we combine engineering discipline, clear communication, and owner-authorized security.',
-    meta: 'Company',
+    titleKey: 'nav.companyApproach',
+    subtitle: {
+      en: 'How we combine engineering discipline, clear communication, and owner-authorized security.',
+      om: 'Akkaataa ogummaa injinariingii, qunnamtii ifaa fi nageenya hayyamamaa walitti qabsiisnu.',
+      am: 'የኢንጂነሪንግ ጥንካሬን፣ ግልጽ ግንኙነትን እና የተፈቀደ ደህንነትን እንዴት እንደምናጣምር።',
+      ar: 'كيف نجمع بين الانضباط الهندسي والتواصل الواضح والأمن المفوّض من المالك.',
+    },
+    meta: { en: 'Company', om: 'Dhaabbata', am: 'ኩባንያ', ar: 'الشركة' },
     href: '/company/approach',
-    searchableText: 'our approach why choose afrinovera transparent delivery client portal reliability',
+    extraTerms: 'our approach why choose afrinovera transparent delivery client portal reliability منهجيتنا لماذا أفرينوفيرا',
   },
   {
     id: 'page-process',
     kind: 'company',
-    title: 'Eight-Step Delivery Process',
-    subtitle: 'How every engagement moves from initial consultation through testing, launch, and support.',
-    meta: 'Process',
+    titleKey: 'section.process',
+    subtitle: {
+      en: 'How every engagement moves from initial consultation through testing, launch, and support.',
+      om: 'Akkaataa hojiin hundi marii jalqabaa irraa gara qorannoo, tamsaasaa fi deeggarsaatti deemu.',
+      am: 'እያንዳንዱ ስራ ከመጀመሪያ ምክክር እስከ ሙከራ፣ ስራ ማስጀመር እና ድጋፍ እንዴት እንደሚሄድ።',
+      ar: 'كيف ينتقل كل مشروع من الاستشارة الأولية إلى الاختبار والإطلاق والدعم المستمر.',
+    },
+    meta: { en: 'Process', om: 'Adeemsa', am: 'ሂደት', ar: 'المنهجية' },
     href: '/process',
-    searchableText: 'delivery process 8 step consultation requirement analysis quotation testing deployment maintenance',
+    extraTerms: 'delivery process 8 step consultation requirement analysis quotation testing deployment maintenance مراحل التسليم استشارة عرض سعر',
   },
   {
     id: 'page-business',
     kind: 'company',
-    title: 'Business Solutions & Partnerships',
-    subtitle: 'Enterprise collaboration, partnership opportunities, and corporate consultation.',
-    meta: 'Business',
+    titleKey: 'nav.mobileBusiness',
+    subtitle: {
+      en: 'Enterprise collaboration, partnership opportunities, and corporate consultation.',
+      om: 'Walta’iinsa dhaabbilee, carraalee michummaa fi marii daldalaa.',
+      am: 'የተቋማት ትብብር፣ የአጋርነት እድሎች እና የድርጅት ምክክር።',
+      ar: 'التعاون المؤسسي وفرص الشراكة والاستشارات التجارية للشركات.',
+    },
+    meta: { en: 'Business', om: 'Daldala', am: 'ንግድ', ar: 'الأعمال' },
     href: '/business',
-    searchableText: 'business solutions enterprise partnership collaboration become partner',
+    extraTerms: 'business solutions enterprise partnership collaboration become partner حلول الأعمال شراكة شركات',
   },
   {
     id: 'page-careers',
     kind: 'company',
-    title: 'Careers & Internships',
-    subtitle: 'Open engineering, infrastructure, and internship opportunities at AFRINOVERA.',
-    meta: 'Careers',
+    titleKey: 'nav.careers',
+    subtitle: {
+      en: 'Open engineering, infrastructure, and internship opportunities at AFRINOVERA.',
+      om: 'Carraa hojii injinariingii, bu’uuraalee IT fi shaakala ogummaa AFRINOVERA keessatti.',
+      am: 'በAFRINOVERA ውስጥ ያሉ ክፍት የኢንጂነሪንግ፣ የመሰረተ ልማት እና የልምምድ እድሎች።',
+      ar: 'فرص التوظيف والتدريب في الهندسة والبنية التحتية لدى AFRINOVERA.',
+    },
+    meta: { en: 'Careers', om: 'Carraa Hojii', am: 'ስራዎች', ar: 'الوظائف' },
     href: '/careers',
-    searchableText: 'careers jobs internships recruitment open vacancies apply',
+    extraTerms: 'careers jobs internships recruitment open vacancies apply وظائف تدريب توظيف شواغر',
   },
   {
     id: 'page-privacy',
     kind: 'company',
-    title: 'Privacy Policy, Terms & Data Requests',
-    subtitle: 'Data processing disclosures, terms of service, and privacy request submission.',
-    meta: 'Legal & Privacy',
+    titleKey: 'footer.privacyPolicy',
+    subtitle: {
+      en: 'Data processing disclosures, terms of service, and privacy request submission.',
+      om: 'Ibsa itti fayyadama daataa, waliigaltee tajaajilaa fi dhiyeessii gaaffii iccitii.',
+      am: 'የመረጃ አያያዝ ማብራሪያ፣ የአገልግሎት ውሎች እና የግላዊነት ጥያቄ ማቅረቢያ።',
+      ar: 'إفصاحات معالجة البيانات، شروط الخدمة، وتقديم طلبات الخصوصية وحماية البيانات.',
+    },
+    meta: { en: 'Legal & Privacy', om: 'Seeraa fi Iccitii', am: 'ህግ እና ግላዊነት', ar: 'القانون والخصوصية' },
     href: '/privacy-policy',
-    searchableText: 'privacy policy terms service data protection retention request deletion',
+    extraTerms: 'privacy policy terms service data protection retention request deletion سياسة الخصوصية شروط الخدمة حماية البيانات',
   },
 ];
 
@@ -92,6 +134,27 @@ export function buildPlatformSearchIndex(params: {
 }): SearchResultItem[] {
   const { locale, services, industries = [], projects, posts, faqs = [] } = params;
 
+  const serviceMeta: Record<Locale, string> = {
+    en: 'Service',
+    om: 'Tajaajila',
+    am: 'አገልግሎት',
+    ar: 'خدمة',
+  };
+
+  const industryMeta: Record<Locale, string> = {
+    en: 'Industry',
+    om: 'Damee',
+    am: 'ዘርፍ',
+    ar: 'قطاع',
+  };
+
+  const resourceMeta: Record<Locale, string> = {
+    en: 'Resource',
+    om: 'Qabeenya',
+    am: 'ምንጭ',
+    ar: 'مورد معرفي',
+  };
+
   const serviceItems: SearchResultItem[] = services.map((svc) => {
     const title = pickText(svc.title, locale);
     const summary = pickText(svc.summary, locale);
@@ -100,21 +163,24 @@ export function buildPlatformSearchIndex(params: {
       kind: 'service',
       title,
       subtitle: summary,
-      meta: 'Service',
+      meta: serviceMeta[locale] || serviceMeta.en,
       href: `/services/${svc.slug}`,
       searchableText: `${allLocalizedStrings(svc.title)} ${allLocalizedStrings(svc.summary)}`.toLowerCase(),
     };
   });
 
-  const industryItems: SearchResultItem[] = industries.map((ind) => ({
-    id: `ind-${ind.id}`,
-    kind: 'industry',
-    title: ind.name,
-    subtitle: ind.summary,
-    meta: 'Industry',
-    href: `/industries/${ind.slug}`,
-    searchableText: `${ind.name} ${ind.summary} ${ind.challenges.join(' ')}`.toLowerCase(),
-  }));
+  const industryItems: SearchResultItem[] = industries.map((ind) => {
+    const localized = getLocalizedIndustry(ind, locale);
+    return {
+      id: `ind-${ind.id}`,
+      kind: 'industry',
+      title: localized.name,
+      subtitle: localized.summary,
+      meta: industryMeta[locale] || industryMeta.en,
+      href: `/industries/${ind.slug}`,
+      searchableText: getAllIndustrySearchStrings(ind).join(' ').toLowerCase(),
+    };
+  });
 
   const portfolioItems: SearchResultItem[] = projects
     .filter((p) => p.isPublicPortfolio && p.clientDisplayConsent)
@@ -123,10 +189,10 @@ export function buildPlatformSearchIndex(params: {
       const description = pickText(prj.summary, locale);
       const badgeLabel =
         prj.projectType === 'DEMONSTRATION'
-          ? 'Demonstration'
+          ? t(locale, 'projectType.demonstration')
           : prj.projectType === 'CONCEPT'
-          ? 'Concept'
-          : 'Portfolio';
+          ? t(locale, 'projectType.concept')
+          : t(locale, 'projectType.client');
       return {
         id: `prj-${prj.id}`,
         kind: 'portfolio',
@@ -146,9 +212,9 @@ export function buildPlatformSearchIndex(params: {
       kind: 'insight',
       title,
       subtitle: excerpt,
-      meta: `Resource · ${pickText(post.categoryName, locale)}`,
+      meta: `${resourceMeta[locale] || resourceMeta.en} · ${pickText(post.categoryName, locale)}`,
       href: `/resources/${post.slug}`,
-      searchableText: `${allLocalizedStrings(post.title)} ${allLocalizedStrings(post.excerpt)} ${post.tags.join(' ')}`.toLowerCase(),
+      searchableText: `${allLocalizedStrings(post.title)} ${allLocalizedStrings(post.excerpt)} ${allLocalizedStrings(post.categoryName)} ${post.tags.join(' ')}`.toLowerCase(),
     };
   });
 
@@ -162,7 +228,22 @@ export function buildPlatformSearchIndex(params: {
     searchableText: `${allLocalizedStrings(faq.question)} ${allLocalizedStrings(faq.answer)} ${faq.category}`.toLowerCase(),
   }));
 
-  return [...serviceItems, ...industryItems, ...portfolioItems, ...insightItems, ...faqItems, ...STATIC_DIRECTORY_ITEMS];
+  const directoryItems: SearchResultItem[] = STATIC_DIRECTORY_ITEMS.map((entry) => {
+    const title = t(locale, entry.titleKey);
+    const allTitles = (['en', 'om', 'am', 'ar'] as Locale[]).map((l) => t(l, entry.titleKey)).join(' ');
+    const allSubtitles = Object.values(entry.subtitle).join(' ');
+    return {
+      id: entry.id,
+      kind: entry.kind,
+      title,
+      subtitle: entry.subtitle[locale] || entry.subtitle.en,
+      meta: entry.meta[locale] || entry.meta.en,
+      href: entry.href,
+      searchableText: `${allTitles} ${allSubtitles} ${entry.extraTerms}`.toLowerCase(),
+    };
+  });
+
+  return [...serviceItems, ...industryItems, ...portfolioItems, ...insightItems, ...faqItems, ...directoryItems];
 }
 
 export function searchPlatformIndex(

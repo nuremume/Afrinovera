@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, HelpCircle, Search } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { BlogPostItem, FaqItem, Locale } from '../types';
-import { pickText } from '../i18n/translations';
+import { pickText, t } from '../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Button, Card, EmptyState, PageHeroBanner, SkeletonGrid } from '../components/ui';
 import { SeoHead } from '../lib/seo';
@@ -23,7 +23,7 @@ function StructuredArticleContent({ content }: { content: string }) {
         const isBulletList = lines.length > 0 && lines.every((l) => l.startsWith('- '));
         if (isBulletList) {
           return (
-            <ul key={idx} className="list-disc pl-5 space-y-2">
+            <ul key={idx} className="list-disc ps-5 space-y-2">
               {lines.map((line, lIdx) => (
                 <li key={lIdx}>{line.replace(/^-\s+/, '')}</li>
               ))}
@@ -91,24 +91,24 @@ export function InsightsPage({
   return (
     <div className={UI.pageShell}>
       <SeoHead
-        title="Resources, Guides & Knowledge Center"
-        description="Practical articles, technology insights, step-by-step guides, tutorials, and frequently asked questions from AFRINOVERA Technologies."
+        title={`${t(locale, 'insights.eyebrow')} | AFRINOVERA Technologies`}
+        description={t(locale, 'insights.heroSub')}
         path="/resources"
       />
       <PageHeroBanner
-        eyebrow="Resources & Knowledge Center"
-        title="Articles, Guides, Insights & FAQs"
-        description="Practical articles, step-by-step planning tutorials, cybersecurity awareness notes, infrastructure guides, and direct answers to common questions."
+        eyebrow={t(locale, 'insights.eyebrow')}
+        title={t(locale, 'insights.heroTitle')}
+        description={t(locale, 'insights.heroSub')}
       >
         <div className="mt-8 max-w-xl relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" />
+          <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search articles, guides, tutorials, cybersecurity..."
-            aria-label="Search technology resources and articles"
-            className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-navy-800 bg-navy-900 py-2.5 pl-11 pr-4 text-base sm:text-sm text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
+            placeholder={t(locale, 'insights.searchPlaceholder')}
+            aria-label={t(locale, 'insights.searchPlaceholder')}
+            className="w-full min-h-[44px] rounded-[var(--radius-control)] border border-navy-800 bg-navy-900 py-2.5 ps-11 pe-4 text-base sm:text-sm text-white placeholder-slate-400 focus:border-blue-500 focus:outline-none"
           />
         </div>
       </PageHeroBanner>
@@ -129,7 +129,7 @@ export function InsightsPage({
                   selectedCategory === 'all' && !selectedTag ? UI.tabActive : UI.tabInactive
                 }`}
               >
-                All Topics
+                {t(locale, 'insights.allCategories')}
               </button>
               {categories.map(([slug, label]) => (
                 <button
@@ -193,6 +193,9 @@ export function InsightsPage({
                         src={post.coverImageUrl}
                         alt={pickText(post.title, locale)}
                         referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -201,7 +204,9 @@ export function InsightsPage({
                     <div className={TYPOGRAPHY.scale.meta}>
                       <span>{pickText(post.categoryName, locale)}</span>
                       <span aria-hidden="true"> · </span>
-                      <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
+                      <span dir="ltr" className="inline-block tabular-nums">
+                        {new Date(post.publishedAt).toLocaleDateString()}
+                      </span>
                       <span aria-hidden="true"> · </span>
                       <span>{post.readTime}</span>
                     </div>
@@ -210,7 +215,7 @@ export function InsightsPage({
                       <button
                         type="button"
                         onClick={() => navigate(`/resources/${post.slug}`)}
-                        className="text-left hover:text-blue-700 transition-colors"
+                        className="text-start hover:text-blue-700 transition-colors"
                       >
                         {pickText(post.title, locale)}
                       </button>
@@ -246,7 +251,7 @@ export function InsightsPage({
               <div className="flex items-center justify-center gap-2 text-navy-900">
                 <HelpCircle className="h-5 w-5 text-blue-700" />
                 <h2 className={`${TYPOGRAPHY.scale.sectionHeading} text-center`}>
-                  Frequently Asked Questions
+                  {t(locale, 'insights.faqHeading')}
                 </h2>
               </div>
               <div className="mt-8 space-y-3">
@@ -258,7 +263,7 @@ export function InsightsPage({
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                        className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-navy-900 hover:bg-[var(--color-surface-muted)]"
+                        className="flex min-h-[48px] w-full items-center justify-between gap-4 px-5 py-4 text-start text-sm font-semibold text-navy-900 hover:bg-[var(--color-surface-muted)]"
                       >
                         <span>{pickText(faq.question, locale)}</span>
                         <ChevronDown
@@ -349,18 +354,20 @@ export function InsightDetailPage({
         onClick={() => navigate('/resources')}
         className="hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Knowledge Center
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" /> {t(locale, 'insights.backResources')}
       </Button>
 
       <header className="mt-6 space-y-3 border-b border-[var(--color-border)] pb-6">
         <div className={TYPOGRAPHY.scale.meta}>
           <span>{pickText(post.categoryName, locale)}</span>
           <span aria-hidden="true"> · </span>
-          <span>{new Date(post.publishedAt).toLocaleDateString()}</span>
+          <span dir="ltr" className="inline-block tabular-nums">
+            {new Date(post.publishedAt).toLocaleDateString()}
+          </span>
           <span aria-hidden="true"> · </span>
           <span>{post.readTime}</span>
           <span aria-hidden="true"> · </span>
-          <span>By {post.authorName}</span>
+          <span>{post.authorName}</span>
         </div>
         <h1 className={`${TYPOGRAPHY.scale.articleTitle} text-navy-900`}>
           {titleText}
@@ -373,6 +380,9 @@ export function InsightDetailPage({
             src={post.coverImageUrl}
             alt={titleText}
             referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
             className="h-full w-full object-cover"
           />
         </div>
@@ -381,29 +391,29 @@ export function InsightDetailPage({
       <StructuredArticleContent content={pickText(post.content, locale)} />
 
       <div className={`mt-10 border-t border-[var(--color-border)] pt-6 ${TYPOGRAPHY.scale.meta}`}>
-        Topics: {post.tags.join(' · ')}
+        {post.tags.join(' · ')}
       </div>
 
       <Card variant="muted" padding="lg" className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-base font-bold text-navy-900">
-            Want Guidance Tailored to Your Systems?
+            {t(locale, 'cta.bannerTitle')}
           </h2>
           <p className={`mt-1 ${TYPOGRAPHY.scale.body}`}>
-            Discuss your website, custom software, security review, or office network with our team.
+            {t(locale, 'cta.bannerSub')}
           </p>
         </div>
         <div className="flex flex-wrap gap-3 shrink-0">
-          <Button onClick={() => navigate('/consultation')}>Book Consultation</Button>
+          <Button onClick={() => navigate('/consultation')}>{t(locale, 'footer.bookConsultation')}</Button>
           <Button variant="secondaryLight" onClick={() => navigate('/quote')}>
-            Request Quote
+            {t(locale, 'nav.quote')}
           </Button>
         </div>
       </Card>
 
       {relatedPosts.length > 0 && (
         <section className="mt-12 border-t border-[var(--color-border)] pt-8">
-          <h2 className="font-display text-lg font-bold text-navy-900">Related Articles & Guides</h2>
+          <h2 className="font-display text-lg font-bold text-navy-900">{t(locale, 'section.insights')}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {relatedPosts.map((rel) => (
               <Card key={rel.id} variant="interactive" padding="md" className="flex flex-col justify-between gap-3">
@@ -416,7 +426,7 @@ export function InsightDetailPage({
                   </h3>
                 </div>
                 <Button variant="link" onClick={() => navigate(`/resources/${rel.slug}`)}>
-                  Read Article <ArrowRight className="h-4 w-4" />
+                  {t(locale, 'insights.readArticle')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </Button>
               </Card>
             ))}

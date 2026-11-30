@@ -13,6 +13,7 @@ import type {
   ProjectItem,
   ProjectStatus,
   QuotationItem,
+  ServiceItem,
   ServiceRequestItem,
   SupportTicketItem,
 } from '../types';
@@ -114,5 +115,6 @@ export interface AdminOverviewResponse {
   notifications: NotificationItem[];
   emailLogs: EmailLogItem[];
   settings: CompanySettings;
+  services: ServiceItem[];
   recentLogs: ActivityLogItem[];
 }

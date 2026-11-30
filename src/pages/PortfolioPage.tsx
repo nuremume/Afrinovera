@@ -2,24 +2,30 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, ExternalLink, FolderOpen, Target } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Locale, ProjectItem } from '../types';
-import { pickText } from '../i18n/translations';
+import { pickText, t } from '../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Button, Card, EmptyState, Modal, PageHeroBanner, SkeletonGrid } from '../components/ui';
 import { SeoHead } from '../lib/seo';
 
+type ShowcaseFilter = 'ALL' | 'DEMONSTRATION' | 'CONCEPT' | 'CLIENT_PROJECT';
+
+function isShowcaseFilter(value: string): value is ShowcaseFilter {
+  return value === 'ALL' || value === 'DEMONSTRATION' || value === 'CONCEPT' || value === 'CLIENT_PROJECT';
+}
+
 const CATEGORIES = [
-  { slug: 'all', label: 'All Work' },
-  { slug: 'web-development-design', label: 'Web & UI/UX' },
-  { slug: 'software-solutions', label: 'Business Systems & Software' },
-  { slug: 'cybersecurity-solutions', label: 'Cybersecurity' },
-  { slug: 'it-infrastructure-networking', label: 'Networking & IT' },
-  { slug: 'technology-consulting-support', label: 'Consulting' },
+  { slug: 'all', labelKey: 'portfolio.allFilter' },
+  { slug: 'web-development-design', label: { en: 'Web & UI/UX', om: 'Weebii & UI/UX', am: 'ድረ-ገጽ እና UI/UX', ar: 'الويب وتجربة المستخدم' } },
+  { slug: 'software-solutions', label: { en: 'Software', om: 'Sooftiweerii', am: 'ሶፍትዌር', ar: 'البرمجيات' } },
+  { slug: 'cybersecurity-solutions', label: { en: 'Cybersecurity', om: 'Nageenya Saayibarii', am: 'ሳይበር ደህንነት', ar: 'الأمن السيبراني' } },
+  { slug: 'it-infrastructure-networking', label: { en: 'Networking & IT', om: 'Neetworkii fi IT', am: 'ኔትወርክ እና አይቲ', ar: 'الشبكات والبنية التحتية' } },
+  { slug: 'technology-consulting-support', label: { en: 'Consulting', om: 'Gorsa IT', am: 'አማካሪነት', ar: 'الاستشارات' } },
 ];
 
-function formatProjectTypeLabel(projectType: ProjectItem['projectType']) {
-  if (projectType === 'DEMONSTRATION') return 'Demonstration Showcase';
-  if (projectType === 'CONCEPT') return 'Concept Prototype';
-  return 'Authorized Client Project';
+function formatProjectTypeLabel(projectType: ProjectItem['projectType'], locale: Locale) {
+  if (projectType === 'DEMONSTRATION') return t(locale, 'projectType.demonstration');
+  if (projectType === 'CONCEPT') return t(locale, 'projectType.concept');
+  return t(locale, 'projectType.client');
 }
 
 function formatProjectStatusLabel(status: string) {
@@ -42,7 +48,7 @@ export function PortfolioPage({
   const [query] = useSearchParams();
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedType, setSelectedType] = useState<'ALL' | 'DEMONSTRATION' | 'CONCEPT' | 'CLIENT_PROJECT'>('ALL');
+  const [selectedType, setSelectedType] = useState<ShowcaseFilter>('ALL');
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
 
   const projectSlugParam = query.get('project');
@@ -80,14 +86,14 @@ export function PortfolioPage({
   return (
     <div className={UI.pageShell}>
       <SeoHead
-        title="Our Work & Demonstration Showcases"
-        description="Explore AFRINOVERA Technologies technical demonstrations, concept prototypes, and client-approved engineering showcases."
+        title={`${t(locale, 'nav.work')} | AFRINOVERA Technologies`}
+        description={t(locale, 'portfolio.heroSub')}
         path="/portfolio"
       />
       <PageHeroBanner
-        eyebrow="Our Work & Capabilities"
-        title="Project Showcases & Prototypes"
-        description="Explore reference blueprints and concept prototypes created by our engineering team, alongside real client implementations published only with explicit display permission."
+        eyebrow={t(locale, 'portfolio.eyebrow')}
+        title={t(locale, 'section.proof')}
+        description={t(locale, 'portfolio.heroSub')}
       />
 
       <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -104,7 +110,7 @@ export function PortfolioPage({
                   selectedCategory === cat.slug ? UI.tabActive : UI.tabInactive
                 }`}
               >
-                {cat.label}
+                {cat.labelKey ? t(locale, cat.labelKey) : pickText(cat.label, locale)}
               </button>
             ))}
           </div>
@@ -112,13 +118,16 @@ export function PortfolioPage({
           <select
             aria-label="Filter showcase type"
             value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value as any)}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (isShowcaseFilter(val)) setSelectedType(val);
+            }}
             className="min-h-[40px] rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-navy-900"
           >
-            <option value="ALL">All Showcase Types</option>
-            <option value="DEMONSTRATION">Demonstration Showcases</option>
-            <option value="CONCEPT">Concept Prototypes</option>
-            <option value="CLIENT_PROJECT">Client Projects</option>
+            <option value="ALL">{t(locale, 'portfolio.typeFilterAll')}</option>
+            <option value="DEMONSTRATION">{t(locale, 'projectType.demonstration')}</option>
+            <option value="CONCEPT">{t(locale, 'projectType.concept')}</option>
+            <option value="CLIENT_PROJECT">{t(locale, 'projectType.client')}</option>
           </select>
         </div>
       </div>
@@ -129,11 +138,11 @@ export function PortfolioPage({
         ) : publicProjects.length === 0 ? (
           <EmptyState
             icon={<FolderOpen className="h-10 w-10" />}
-            title="No Published Showcases in This Filter"
-            description="Client engagements appear in Our Work only after explicit display permission is recorded, alongside internal demonstrations."
+            title={t(locale, 'portfolio.empty')}
+            description={t(locale, 'portfolio.heroSub')}
             action={
               <Button onClick={() => navigate('/quote')}>
-                Request a Quote <ArrowRight className="h-4 w-4" />
+                {t(locale, 'nav.quote')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Button>
             }
           />
@@ -150,6 +159,9 @@ export function PortfolioPage({
                       src={project.coverImageUrl}
                       alt={pickText(project.title, locale)}
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                       className="h-full w-full object-cover"
                     />
                   ) : (
@@ -162,12 +174,14 @@ export function PortfolioPage({
                 <div className="flex flex-1 flex-col p-6">
                   <div className={TYPOGRAPHY.scale.meta}>
                     <span className="font-semibold text-blue-700">
-                      {formatProjectTypeLabel(project.projectType)}
+                      {formatProjectTypeLabel(project.projectType, locale)}
                     </span>
                     <span aria-hidden="true"> · </span>
                     <span className="capitalize">{project.category.replace(/-/g, ' ')}</span>
                     <span aria-hidden="true"> · </span>
-                    <span className="font-mono tabular-nums">{project.referenceNumber}</span>
+                    <span dir="ltr" className="font-mono tabular-nums inline-block">
+                      {project.referenceNumber}
+                    </span>
                   </div>
 
                   <h2 className="mt-2 text-lg font-bold text-navy-900">
@@ -177,13 +191,13 @@ export function PortfolioPage({
                     {pickText(project.summary, locale)}
                   </p>
 
-                  <p className={`mt-4 ${TYPOGRAPHY.scale.meta}`}>
+                  <p dir="ltr" className={`mt-4 ${TYPOGRAPHY.scale.meta}`}>
                     {project.technologies.join(' · ')}
                   </p>
 
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <Button variant="link" onClick={() => setActiveProject(project)}>
-                      View Architecture Notes
+                      {t(locale, 'portfolio.viewDetails')}
                     </Button>
                     {project.liveUrl && /^https?:\/\//i.test(project.liveUrl) && (
                       <a
@@ -210,9 +224,11 @@ export function PortfolioPage({
         eyebrow={
           activeProject ? (
             <span>
-              {formatProjectTypeLabel(activeProject.projectType)} ·{' '}
+              {formatProjectTypeLabel(activeProject.projectType, locale)} ·{' '}
               <span className="capitalize">{activeProject.category.replace(/-/g, ' ')}</span> ·{' '}
-              <span className="font-mono tabular-nums">{activeProject.referenceNumber}</span>
+              <span dir="ltr" className="font-mono tabular-nums inline-block">
+                {activeProject.referenceNumber}
+              </span>
             </span>
           ) : null
         }
@@ -227,7 +243,7 @@ export function PortfolioPage({
                   navigate(`/services/${cat}`);
                 }}
               >
-                Related Service
+                {t(locale, 'services.relatedTitle')}
               </Button>
               <Button
                 onClick={() => {
@@ -236,7 +252,7 @@ export function PortfolioPage({
                   navigate(`/quote?service=${cat}`);
                 }}
               >
-                Request Similar Solution <ArrowRight className="h-4 w-4" />
+                {t(locale, 'nav.quote')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Button>
             </div>
           ) : null
@@ -251,7 +267,7 @@ export function PortfolioPage({
             {activeProject.objectives && (
               <Card variant="muted" padding="sm" className="mt-6">
                 <div className="flex items-center gap-2 text-sm font-bold text-navy-900">
-                  <Target className="h-4 w-4 text-blue-700 shrink-0" /> Problem & Objectives
+                  <Target className="h-4 w-4 text-blue-700 shrink-0" /> {t(locale, 'services.problemsTitle')}
                 </div>
                 <p className={`mt-2 ${TYPOGRAPHY.scale.body}`}>
                   {pickText(activeProject.objectives, locale)}
@@ -262,7 +278,7 @@ export function PortfolioPage({
             {activeProject.results && (
               <div className="mt-4 rounded-[var(--radius-card)] border border-emerald-200 bg-emerald-50 p-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" /> Implementation & Capabilities Demonstrated
+                  <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" /> {t(locale, 'section.scopeHighlight')}
                 </div>
                 <p className="mt-2 text-sm text-emerald-800 leading-relaxed">
                   {pickText(activeProject.results, locale)}
@@ -273,14 +289,14 @@ export function PortfolioPage({
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div>
                 <p className={UI.labelCompact}>Technologies & Architecture</p>
-                <p className="mt-1.5 text-sm font-medium text-navy-900">
+                <p dir="ltr" className="mt-1.5 text-sm font-medium text-navy-900">
                   {activeProject.technologies.join(' · ')}
                 </p>
               </div>
               <div>
-                <p className={UI.labelCompact}>Completion Status</p>
+                <p className={UI.labelCompact}>Status</p>
                 <p className="mt-1.5 text-sm font-medium text-navy-900">
-                  {formatProjectStatusLabel(activeProject.status)} ({activeProject.progressPercent}%)
+                  {formatProjectStatusLabel(activeProject.status)} (<span dir="ltr">{activeProject.progressPercent}%</span>)
                 </p>
               </div>
             </div>

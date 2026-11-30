@@ -1,15 +1,17 @@
-export type Locale = 'en' | 'om' | 'am';
+export type Locale = 'en' | 'om' | 'am' | 'ar';
 
 export interface LocalizedText {
   en: string;
   om?: string;
   am?: string;
+  ar?: string;
 }
 
 export interface LocalizedList {
   en: string[];
   om?: string[];
   am?: string[];
+  ar?: string[];
 }
 
 export type ProjectStatus =
@@ -53,6 +55,13 @@ export interface ProjectFileItem {
   createdAt: string;
 }
 
+export interface ServiceApproach {
+  heading: LocalizedText;
+  summary: LocalizedText;
+  standards: LocalizedList;
+  deliverableFocus: LocalizedText;
+}
+
 export interface ServiceItem {
   id: string;
   slug: string;
@@ -60,6 +69,7 @@ export interface ServiceItem {
   summary: LocalizedText;
   overview: LocalizedText;
   icon: string;
+  approach?: ServiceApproach;
   problemsAddressed: LocalizedList;
   solutionsOffered: LocalizedList;
   typicalUseCases?: LocalizedList;

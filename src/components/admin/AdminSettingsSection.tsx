@@ -1,9 +1,12 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Shield } from 'lucide-react';
-import type { CompanySettings, DataSubjectRequestItem } from '../../types';
+import { Search, Shield } from 'lucide-react';
+import type { CompanySettings, DataSubjectRequestItem, Locale } from '../../types';
 import { STAFF_ROLES, type AdminUserRow, type EmailLogItem, type StaffRole } from '../../lib/adminTypes';
 import { formatEnumLabel } from '../../lib/format';
+import { t } from '../../i18n/translations';
 import { SPACING, TYPOGRAPHY, UI } from '../../DesignSystem';
+import { StatusLabel } from '../ui/StatusLabel';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 export interface SaveSettingsPayload {
   primaryEmail: string;
@@ -27,6 +30,7 @@ interface AdminSettingsSectionProps {
   clients: AdminUserRow[];
   dataSubjectRequests: DataSubjectRequestItem[];
   emailLogs: EmailLogItem[];
+  locale?: Locale;
   onSaveSettings: (payload: SaveSettingsPayload) => Promise<boolean>;
   onCreateStaffUser: (payload: CreateStaffUserPayload) => Promise<boolean>;
   onUpdateUserAccount: (id: string, payload: { role?: string; status?: 'ACTIVE' | 'SUSPENDED' }) => void;
@@ -38,6 +42,7 @@ export function AdminSettingsSection({
   clients,
   dataSubjectRequests,
   emailLogs,
+  locale = 'en',
   onSaveSettings,
   onCreateStaffUser,
   onUpdateUserAccount,
@@ -55,6 +60,11 @@ export function AdminSettingsSection({
   const [newUserPass, setNewUserPass] = useState('');
   const [newUserRole, setNewUserRole] = useState<StaffRole>('PROJECT_MANAGER');
   const [newUserDept, setNewUserDept] = useState('');
+
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState('ALL');
+  const [userStatusFilter, setUserStatusFilter] = useState('ALL');
+  const [suspendTarget, setSuspendTarget] = useState<AdminUserRow | null>(null);
 
   useEffect(() => {
     setPrimaryEmail(settings.primaryEmail);
@@ -94,6 +104,16 @@ export function AdminSettingsSection({
     }
   }
 
+  const uq = userSearch.trim().toLowerCase();
+  const filteredUsers = clients.filter((u) => {
+    const matchesRole = userRoleFilter === 'ALL' || u.roles.includes(userRoleFilter);
+    const matchesStatus = userStatusFilter === 'ALL' || u.status === userStatusFilter;
+    const matchesQuery =
+      !uq ||
+      `${u.fullName} ${u.email} ${u.organizationName || ''} ${u.department || ''}`.toLowerCase().includes(uq);
+    return matchesRole && matchesStatus && matchesQuery;
+  });
+
   return (
     <div className="space-y-8">
       <div className="grid gap-6 lg:gap-8 lg:grid-cols-2">
@@ -103,6 +123,7 @@ export function AdminSettingsSection({
             <label className={UI.labelCompact}>Primary Email</label>
             <input
               type="email"
+              dir="ltr"
               value={primaryEmail}
               onChange={(e) => setPrimaryEmail(e.target.value)}
               className={UI.input}
@@ -113,6 +134,7 @@ export function AdminSettingsSection({
               <label className={UI.labelCompact}>Support Email</label>
               <input
                 type="email"
+                dir="ltr"
                 value={supportEmail}
                 onChange={(e) => setSupportEmail(e.target.value)}
                 className={UI.input}
@@ -122,6 +144,7 @@ export function AdminSettingsSection({
               <label className={UI.labelCompact}>Quotes Email</label>
               <input
                 type="email"
+                dir="ltr"
                 value={quotesEmail}
                 onChange={(e) => setQuotesEmail(e.target.value)}
                 className={UI.input}
@@ -130,7 +153,14 @@ export function AdminSettingsSection({
           </div>
           <div>
             <label className={UI.labelCompact}>Phone</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} className={UI.input} />
+            <input
+              type="tel"
+              dir="ltr"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Optional corporate phone number"
+              className={UI.input}
+            />
           </div>
           <div>
             <label className={UI.labelCompact}>Office Address</label>
@@ -164,6 +194,7 @@ export function AdminSettingsSection({
           <input
             required
             type="email"
+            dir="ltr"
             value={newUserEmail}
             onChange={(e) => setNewUserEmail(e.target.value)}
             placeholder="Email Address *"
@@ -192,6 +223,7 @@ export function AdminSettingsSection({
             required
             minLength={8}
             type="password"
+            dir="ltr"
             value={newUserPass}
             onChange={(e) => setNewUserPass(e.target.value)}
             placeholder="Temporary Password (min 8 chars) *"
@@ -203,33 +235,77 @@ export function AdminSettingsSection({
         </form>
       </div>
 
-      <div className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-3`}>
-        <h3 className="font-display text-base font-bold text-navy-900">User Directory & Role Access ({clients.length})</h3>
+      {/* User Directory */}
+      <div className={`${UI.surfaceCard} ${SPACING.cardPad} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base font-bold text-navy-900">
+            User Directory & Role Access ({filteredUsers.length}/{clients.length})
+          </h3>
+        </div>
+
+        {clients.length > 0 && (
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder={t(locale, 'common.searchRecords')}
+                className={`${UI.input} ps-9 min-h-[40px]`}
+              />
+            </div>
+            <select
+              value={userRoleFilter}
+              onChange={(e) => setUserRoleFilter(e.target.value)}
+              className={`${UI.select} sm:w-48 min-h-[40px]`}
+            >
+              <option value="ALL">{t(locale, 'common.allCategories')}</option>
+              {STAFF_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {formatEnumLabel(r)}
+                </option>
+              ))}
+            </select>
+            <select
+              value={userStatusFilter}
+              onChange={(e) => setUserStatusFilter(e.target.value)}
+              className={`${UI.select} sm:w-40 min-h-[40px]`}
+            >
+              <option value="ALL">{t(locale, 'common.allStatuses')}</option>
+              <option value="ACTIVE">{t(locale, 'status.ACTIVE')}</option>
+              <option value="SUSPENDED">{t(locale, 'status.SUSPENDED')}</option>
+            </select>
+          </div>
+        )}
+
         {clients.length === 0 ? (
           <p className={TYPOGRAPHY.scale.body}>No registered client or staff accounts yet.</p>
+        ) : filteredUsers.length === 0 ? (
+          <p className={TYPOGRAPHY.scale.body}>{t(locale, 'common.noMatches')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-muted)] text-xs text-[var(--color-ink-muted)]">
                 <tr>
                   <th className="px-3 py-2.5">Name & Email</th>
                   <th className="px-3 py-2.5">Role</th>
                   <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5 text-right">Action</th>
+                  <th className="px-3 py-2.5 text-end">{t(locale, 'common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {clients.map((u) => (
+                {filteredUsers.map((u) => (
                   <tr key={u.id}>
                     <td className="px-3 py-2.5">
                       <p className="font-semibold text-navy-900">{u.fullName}</p>
-                      <p className={TYPOGRAPHY.scale.meta}>{u.email}</p>
+                      <p dir="ltr" className={`${TYPOGRAPHY.scale.meta} inline-block`}>{u.email}</p>
                     </td>
                     <td className="px-3 py-2.5">
                       <select
                         value={u.roles[0] || 'CLIENT'}
                         onChange={(e) => onUpdateUserAccount(u.id, { role: e.target.value })}
-                        className="rounded border border-[var(--color-border-strong)] px-2 py-1 text-xs font-semibold bg-white"
+                        className="min-h-[36px] rounded border border-[var(--color-border-strong)] px-2 py-1 text-xs font-semibold bg-white"
                       >
                         {STAFF_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -238,14 +314,22 @@ export function AdminSettingsSection({
                         ))}
                       </select>
                     </td>
-                    <td className="px-3 py-2.5 text-xs font-semibold">{formatEnumLabel(u.status)}</td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-3 py-2.5">
+                      <StatusLabel status={u.status} locale={locale} />
+                    </td>
+                    <td className="px-3 py-2.5 text-end">
                       <button
                         type="button"
-                        onClick={() =>
-                          onUpdateUserAccount(u.id, { status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' })
-                        }
-                        className="text-xs font-semibold text-blue-700 hover:underline"
+                        onClick={() => {
+                          if (u.status === 'ACTIVE') {
+                            setSuspendTarget(u);
+                          } else {
+                            onUpdateUserAccount(u.id, { status: 'ACTIVE' });
+                          }
+                        }}
+                        className={`text-xs font-semibold hover:underline ${
+                          u.status === 'ACTIVE' ? 'text-red-700' : 'text-blue-700'
+                        }`}
                       >
                         {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
                       </button>
@@ -269,11 +353,15 @@ export function AdminSettingsSection({
             dataSubjectRequests.map((dsr) => (
               <div key={dsr.id} className="border-b border-slate-100 pb-2.5 text-sm flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-xs text-blue-700">
-                    {dsr.referenceNumber} · {formatEnumLabel(dsr.requestType)}
-                  </p>
-                  <p className="font-semibold text-navy-900">
-                    {dsr.fullName} ({dsr.email})
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span dir="ltr" className="font-mono text-xs text-blue-700">
+                      {dsr.referenceNumber}
+                    </span>
+                    <StatusLabel status={dsr.status} locale={locale} />
+                    <span className={TYPOGRAPHY.scale.meta}>{formatEnumLabel(dsr.requestType)}</span>
+                  </div>
+                  <p className="font-semibold text-navy-900 mt-1">
+                    {dsr.fullName} (<span dir="ltr">{dsr.email}</span>)
                   </p>
                 </div>
                 <select
@@ -281,11 +369,11 @@ export function AdminSettingsSection({
                   onChange={(e) =>
                     onUpdatePrivacyRequest(dsr.id, e.target.value as DataSubjectRequestItem['status'])
                   }
-                  className="rounded border border-[var(--color-border-strong)] px-2 py-0.5 text-xs font-semibold bg-white"
+                  className="rounded border border-[var(--color-border-strong)] px-2 py-1 text-xs font-semibold bg-white"
                 >
-                  <option value="RECEIVED">Received</option>
-                  <option value="IN_REVIEW">In Review</option>
-                  <option value="COMPLETED">Completed</option>
+                  <option value="RECEIVED">{t(locale, 'status.RECEIVED')}</option>
+                  <option value="IN_REVIEW">{t(locale, 'status.IN_REVIEW')}</option>
+                  <option value="COMPLETED">{t(locale, 'status.COMPLETED')}</option>
                 </select>
               </div>
             ))
@@ -305,10 +393,10 @@ export function AdminSettingsSection({
                   <div className="min-w-0">
                     <p className="font-semibold text-navy-900 truncate">{eml.subject}</p>
                     <p className="text-[var(--color-ink-muted)] truncate">
-                      To: {eml.to} ({eml.template})
+                      To: <span dir="ltr">{eml.to}</span> ({eml.template})
                     </p>
                   </div>
-                  <span className="font-mono tabular-nums text-slate-400 shrink-0">
+                  <span dir="ltr" className="font-mono tabular-nums text-slate-400 shrink-0">
                     {new Date(eml.createdAt).toLocaleTimeString()}
                   </span>
                 </div>
@@ -317,6 +405,26 @@ export function AdminSettingsSection({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(suspendTarget)}
+        title={t(locale, 'admin.suspendUserTitle')}
+        description={
+          suspendTarget
+            ? `${t(locale, 'admin.suspendUserDesc')} (${suspendTarget.fullName} — ${suspendTarget.email})`
+            : ''
+        }
+        confirmLabel="Suspend"
+        tone="warning"
+        locale={locale}
+        onConfirm={() => {
+          if (suspendTarget) {
+            onUpdateUserAccount(suspendTarget.id, { status: 'SUSPENDED' });
+          }
+          setSuspendTarget(null);
+        }}
+        onCancel={() => setSuspendTarget(null)}
+      />
     </div>
   );
 }

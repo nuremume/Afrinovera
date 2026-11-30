@@ -8,17 +8,14 @@
     "supportEmail": "support@afrinovera.com",
     "quotesEmail": "quotes@afrinovera.com",
     "privacyEmail": "privacy@afrinovera.com",
-    "phone": "+251 911 000 000",
-    "officeAddress": "Addis Ababa, Ethiopia (International Digital Operations)",
+    "phone": "",
+    "officeAddress": "Addis Ababa, Ethiopia — Serving Clients Worldwide",
     "businessHours": {
       "en": "Monday – Friday: 8:30 AM – 5:30 PM EAT | Saturday: 9:00 AM – 1:00 PM EAT",
       "om": "Wiixata – Jimaata: 8:30 AM – 5:30 PM EAT | Sanbata: 9:00 AM – 1:00 PM EAT",
       "am": "ሰኞ – አርብ: 2:30 – 11:30 | ቅዳሜ: 3:00 – 7:00"
     },
-    "socialLinks": {
-      "linkedin": "https://www.linkedin.com",
-      "github": "https://github.com"
-    },
+    "socialLinks": {},
     "footerNotice": "All demonstration showcases are clearly marked. Security assessments require explicit system-owner authorization.",
     "showStatsOnHome": false,
     "verifiedStats": [
@@ -969,7 +966,7 @@
         "UI/UX Design"
       ],
       "liveUrl": "",
-      "coverImageUrl": "/src/assets/images/hero_afrinovera_studio_1795542908967.jpg",
+      "coverImageUrl": "/src/assets/images/portfolio_corporate_portal_1796025258853.jpg",
       "status": "COMPLETED",
       "progressPercent": 100,
       "isPublicPortfolio": true,
@@ -1049,7 +1046,7 @@
         "Databases",
         "Digital Transformation"
       ],
-      "coverImageUrl": "/src/assets/images/portfolio_software_platform_1795542909258.jpg",
+      "coverImageUrl": "/src/assets/images/insight_software_systems_1796025259474.jpg",
       "readTime": "5 min read",
       "status": "PUBLISHED",
       "isPublished": true,
@@ -1081,7 +1078,7 @@
         "Infrastructure",
         "Security"
       ],
-      "coverImageUrl": "/src/assets/images/portfolio_network_infra_1795542909186.jpg",
+      "coverImageUrl": "/src/assets/images/insight_office_network_1796025259388.jpg",
       "readTime": "4 min read",
       "status": "PUBLISHED",
       "isPublished": true,
@@ -1113,7 +1110,7 @@
         "Guides & Tutorials",
         "Hardware"
       ],
-      "coverImageUrl": "/src/assets/images/hero_afrinovera_studio_1795542908967.jpg",
+      "coverImageUrl": "/src/assets/images/insight_workstation_repair_1796025260556.jpg",
       "readTime": "4 min read",
       "status": "PUBLISHED",
       "isPublished": true,
@@ -1145,7 +1142,7 @@
         "Project Planning",
         "Quotations"
       ],
-      "coverImageUrl": "/src/assets/images/hero_afrinovera_studio_1795542908967.jpg",
+      "coverImageUrl": "/src/assets/images/insight_planning_guide_1796025260068.jpg",
       "readTime": "4 min read",
       "status": "PUBLISHED",
       "isPublished": true,
@@ -1177,7 +1174,7 @@
         "Web Design",
         "User Experience"
       ],
-      "coverImageUrl": "/src/assets/images/portfolio_software_platform_1795542909258.jpg",
+      "coverImageUrl": "/src/assets/images/insight_web_clarity_1796025260715.jpg",
       "readTime": "3 min read",
       "status": "PUBLISHED",
       "isPublished": true,

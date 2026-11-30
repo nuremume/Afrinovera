@@ -85,8 +85,7 @@ export function ClientProfileTab({
             className="mt-0.5 h-4 w-4 shrink-0"
           />
           <span>
-            Save multi-factor verification preference on this account (sign-in MFA challenge enforcement will be
-            activated in a future security update)
+            Record multi-factor verification preference on this account (standard password sign-in is currently active)
           </span>
         </label>
       </div>

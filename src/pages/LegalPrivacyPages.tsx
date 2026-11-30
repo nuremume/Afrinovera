@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { CheckCircle2, Lock, Scale } from 'lucide-react';
+import type { Locale } from '../types';
+import { t } from '../i18n/translations';
 import { apiRequest } from '../lib/api';
 import { COUNTRIES } from '../lib/countries';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
 import { Alert, Button, Card, FormField, PageHeroBanner, SelectField, TextArea, TextInput } from '../components/ui';
 import { SeoHead } from '../lib/seo';
 
-export function PrivacyPolicyPage() {
+type PrivacyRequestType = 'ACCESS' | 'CORRECTION' | 'DELETION' | 'EXPORT' | 'OBJECTION';
+
+export function PrivacyPolicyPage({ locale = 'en' }: { locale?: Locale }) {
   return (
     <div className={UI.pageShell}>
       <SeoHead
@@ -15,8 +19,8 @@ export function PrivacyPolicyPage() {
         path="/privacy-policy"
       />
       <PageHeroBanner
-        eyebrow="Legal & Privacy"
-        title="Privacy Policy & Data Protection"
+        eyebrow={t(locale, 'legal.eyebrow')}
+        title={t(locale, 'footer.privacyPolicy')}
         description="Clear disclosure of what information we collect, why we process it, and how you can exercise your data privacy rights."
       />
       <div className={`${SPACING.containerProse} ${SPACING.contentPadY} space-y-6`}>
@@ -46,7 +50,7 @@ export function PrivacyPolicyPage() {
   );
 }
 
-export function TermsOfServicePage() {
+export function TermsOfServicePage({ locale = 'en' }: { locale?: Locale }) {
   return (
     <div className={UI.pageShell}>
       <SeoHead
@@ -55,8 +59,8 @@ export function TermsOfServicePage() {
         path="/terms-of-service"
       />
       <PageHeroBanner
-        eyebrow="Legal & Governance"
-        title="Terms of Service"
+        eyebrow={t(locale, 'legal.eyebrow')}
+        title={t(locale, 'footer.termsService')}
         description="Terms governing access to the AFRINOVERA Technologies public website, quotation workflow, and authenticated Client Portal."
       />
       <div className={`${SPACING.containerProse} ${SPACING.contentPadY}`}>
@@ -83,11 +87,11 @@ export function TermsOfServicePage() {
   );
 }
 
-export function PrivacyRequestsPage() {
+export function PrivacyRequestsPage({ locale = 'en' }: { locale?: Locale }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [country, setCountry] = useState('Ethiopia');
-  const [requestType, setRequestType] = useState<'ACCESS' | 'CORRECTION' | 'DELETION' | 'EXPORT' | 'OBJECTION'>('ACCESS');
+  const [requestType, setRequestType] = useState<PrivacyRequestType>('ACCESS');
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,8 +122,8 @@ export function PrivacyRequestsPage() {
         path="/privacy-requests"
       />
       <PageHeroBanner
-        eyebrow="Privacy Rights"
-        title="Submit a Data Privacy Request"
+        eyebrow={t(locale, 'legal.eyebrow')}
+        title={t(locale, 'footer.privacyRequests')}
         description="Request access to, correction of, export of, or deletion of personal data held by AFRINOVERA Technologies."
       />
       <div className={`${SPACING.containerProse} ${SPACING.contentPadY}`}>
@@ -129,7 +133,7 @@ export function PrivacyRequestsPage() {
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
               <h2 className="font-display text-2xl font-bold text-navy-900">Privacy Request Logged</h2>
               <p className={TYPOGRAPHY.scale.body}>
-                Reference Number: <span className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our data protection contact will respond via email.
+                Reference Number: <span dir="ltr" className={`${TYPOGRAPHY.scale.monoMetric} text-blue-700`}>{refNumber}</span>. Our data protection contact will respond via email.
               </p>
               <Button variant="secondaryLight" onClick={() => setRefNumber(null)}>
                 Submit Another Request
@@ -144,7 +148,7 @@ export function PrivacyRequestsPage() {
                   {(id) => <TextInput id={id} required value={fullName} onChange={(e) => setFullName(e.target.value)} />}
                 </FormField>
                 <FormField label="Email Address" required>
-                  {(id) => <TextInput id={id} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}
+                  {(id) => <TextInput id={id} required type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} />}
                 </FormField>
                 <FormField label="Country" required>
                   {(id) => (
@@ -157,7 +161,7 @@ export function PrivacyRequestsPage() {
                 </FormField>
                 <FormField label="Request Type" required>
                   {(id) => (
-                    <SelectField id={id} value={requestType} onChange={(e) => setRequestType(e.target.value as any)}>
+                    <SelectField id={id} value={requestType} onChange={(e) => setRequestType(e.target.value as PrivacyRequestType)}>
                       <option value="ACCESS">Access My Data</option>
                       <option value="CORRECTION">Correct Inaccurate Data</option>
                       <option value="EXPORT">Export Copy of Data</option>
@@ -170,7 +174,7 @@ export function PrivacyRequestsPage() {
               <FormField label="Request Details" required>
                 {(id) => <TextArea id={id} required minLength={10} rows={4} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Describe the inquiry, account, or record your privacy request pertains to..." />}
               </FormField>
-              <Button type="submit" loading={submitting}>Submit Privacy Request</Button>
+              <Button type="submit" loading={submitting}>{t(locale, 'common.submit')}</Button>
             </form>
           )}
         </Card>

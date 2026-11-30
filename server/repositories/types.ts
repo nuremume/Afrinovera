@@ -354,6 +354,11 @@ export interface AdminRepository {
     actorName: string,
     patch: { status: ProjectStatus; progressPercent: number; updateMessage?: string; deadline?: string }
   ): ProjectRecord;
+  postProjectMessage(
+    projectId: string,
+    actor: { fullName: string; role: string },
+    input: { body: string; isInternalNote: boolean }
+  ): ProjectRecord;
   addProjectMilestone(projectId: string, input: { title: string; dueDate?: string }): ProjectRecord;
   updateProjectMilestone(
     projectId: string,
@@ -400,12 +405,35 @@ export interface AdminRepository {
       seoDescription?: string;
     }
   ): BlogPostRecord;
+  updateBlogPost(
+    postId: string,
+    actorName: string,
+    patch: {
+      slug?: string;
+      categorySlug?: string;
+      titleEn?: string;
+      excerptEn?: string;
+      contentEn?: string;
+      tags?: string[];
+      status?: BlogPostRecord['status'];
+      scheduledFor?: string;
+      seoTitle?: string;
+      seoDescription?: string;
+    }
+  ): BlogPostRecord;
   updateBlogPostStatus(
     postId: string,
     actorName: string,
     status: BlogPostRecord['status']
   ): BlogPostRecord;
+  deleteBlogPost(postId: string, actorName: string): void;
   createFaq(actorName: string, input: { category: string; questionEn: string; answerEn: string }): FaqRecord;
+  updateFaq(
+    faqId: string,
+    actorName: string,
+    patch: { category?: string; questionEn?: string; answerEn?: string; isPublished?: boolean }
+  ): FaqRecord;
+  deleteFaq(faqId: string, actorName: string): void;
   createVacancy(
     actorName: string,
     input: {
@@ -416,15 +444,23 @@ export interface AdminRepository {
       summary: string;
     }
   ): JobVacancyRecord;
+  updateVacancy(
+    vacancyId: string,
+    actorName: string,
+    patch: { isPublished?: boolean; title?: string; department?: string; location?: string; summary?: string }
+  ): JobVacancyRecord;
+  deleteVacancy(vacancyId: string, actorName: string): void;
   updateJobApplicationStatus(
     applicationId: string,
     actorName: string,
-    status: JobApplicationRecord['status']
+    status: JobApplicationRecord['status'],
+    internalNotes?: string
   ): JobApplicationRecord;
   updatePartnershipStatus(
     partnershipId: string,
     actorName: string,
-    status: PartnershipApplicationRecord['status']
+    status: PartnershipApplicationRecord['status'],
+    patch?: { assignedStaffName?: string; internalNotes?: string }
   ): PartnershipApplicationRecord;
   createUser(
     actorName: string,

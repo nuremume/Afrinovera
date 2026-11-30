@@ -6,17 +6,22 @@ import {
   Compass,
   Download,
   Eye,
+  FileText,
   Globe,
   History,
   Lock,
+  Printer,
   ShieldCheck,
   Sparkles,
   Target,
   Users,
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { CompanySettings, Locale } from '../types';
+import { pickText, t } from '../i18n/translations';
+import { getDirectionForLocale } from '../lib/locale';
 import { SPACING, TYPOGRAPHY, UI } from '../DesignSystem';
-import { Button, Card, PageHeroBanner } from '../components/ui';
+import { Button, Card, Modal, PageHeroBanner } from '../components/ui';
 import { SeoHead } from '../lib/seo';
 
 const EIGHT_VALUES = [
@@ -92,12 +97,70 @@ const SECTION_ALIASES: Record<string, string> = {
   'quality-security': 'quality-security',
 };
 
-export function CompanyPages() {
+const PRACTICE_AREAS = [
+  {
+    name: 'Web Development & Design',
+    focus: 'Responsive corporate sites, storefronts, multilingual web portals, and UI/UX systems.',
+  },
+  {
+    name: 'Software Solutions',
+    focus: 'Custom business operations, inventory, school, and role-governed CRM software.',
+  },
+  {
+    name: 'Cybersecurity Solutions',
+    focus: 'Owner-authorized security assessments, hardening, backup planning, and awareness training.',
+  },
+  {
+    name: 'Computer & System Repair',
+    focus: 'Transparent diagnostics, SSD/RAM upgrades, OS recovery, and preventive fleet care.',
+  },
+  {
+    name: 'IT Infrastructure & Networking',
+    focus: 'Structured office LANs, multi-floor Wi-Fi, VLAN segmentation, and local server setup.',
+  },
+  {
+    name: 'Technology Consulting & Support',
+    focus: 'Vendor-neutral IT roadmaps, build-vs-buy advisory, and Client Portal support.',
+  },
+];
+
+function escapeProfileHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function CompanyPages({
+  settings = null,
+  locale = 'en',
+}: {
+  settings?: CompanySettings | null;
+  locale?: Locale;
+}) {
   const { section } = useParams<{ section?: string }>();
   const navigate = useNavigate();
   const [downloaded, setDownloaded] = useState(false);
+  const [profilePreviewOpen, setProfilePreviewOpen] = useState(false);
 
   const normalizedSection = section ? SECTION_ALIASES[section] || section : 'overview';
+
+  const companyName = settings?.companyName || 'AFRINOVERA Technologies';
+  const tagline = settings?.tagline || 'Innovation Beyond Boundaries.';
+  const brandStatement =
+    settings?.brandStatement ||
+    'Building intelligent solutions. Creating global opportunities. Shaping the future through technology.';
+  const primaryEmail = settings?.primaryEmail || 'info@afrinovera.com';
+  const quotesEmail = settings?.quotesEmail || 'quotes@afrinovera.com';
+  const supportEmail = settings?.supportEmail || 'support@afrinovera.com';
+  const privacyEmail = settings?.privacyEmail || 'privacy@afrinovera.com';
+  const phone = settings?.phone?.trim() || '';
+  const officeAddress = settings?.officeAddress?.trim() || 'Addis Ababa, Ethiopia — Serving Clients Worldwide';
+  const businessHoursText = settings?.businessHours
+    ? pickText(settings.businessHours, locale)
+    : 'Monday – Friday: 8:30 AM – 5:30 PM EAT | Saturday: 9:00 AM – 1:00 PM EAT';
 
   useEffect(() => {
     if (!section) return;
@@ -118,31 +181,130 @@ export function CompanyPages() {
   }
 
   function handleDownloadProfile() {
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AFRINOVERA Technologies — Corporate Profile</title>
-<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:40px auto;padding:0 24px;color:#071426;line-height:1.6}h1,h2{color:#0B1F3A}hr{border:none;border-top:1px solid #dce4ee;margin:24px 0}</style></head>
+    const profileDir = getDirectionForLocale(locale);
+    const generatedDate = new Date().toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+    const html = `<!doctype html>
+<html lang="${escapeProfileHtml(locale)}" dir="${profileDir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeProfileHtml(companyName)} — Corporate Profile</title>
+<style>
+  @page { size: A4; margin: 16mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; color: #0b1f3a; background: #eef2f7; line-height: 1.55; }
+  .toolbar { max-width: 820px; margin: 20px auto 0; padding: 0 16px; display: flex; justify-content: flex-end; }
+  .print-btn { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .print-btn:hover { background: #1e40af; }
+  .sheet { max-width: 820px; margin: 16px auto 40px; background: #ffffff; border: 1px solid #d7e0eb; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(7, 20, 38, 0.06); }
+  .hero { background: #071426; color: #ffffff; padding: 32px 36px; border-bottom: 4px solid #22d3ee; }
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand-lockup { display: flex; align-items: center; gap: 14px; }
+  .brand-name { font-size: 20px; font-weight: 800; letter-spacing: 0.04em; margin: 0; }
+  .brand-sub { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #22d3ee; margin-top: 2px; }
+  .doc-tag { font-size: 11px; font-weight: 600; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.12em; }
+  .tagline { margin: 18px 0 4px; font-size: 22px; font-weight: 700; color: #ffffff; }
+  .statement { margin: 0; font-size: 14px; color: #cbd5e1; max-width: 640px; }
+  .content { padding: 32px 36px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: #1d4ed8; margin: 26px 0 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+  h2:first-child { margin-top: 0; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+  .box h3 { margin: 0 0 6px; font-size: 15px; color: #071426; }
+  .box p { margin: 0; font-size: 13px; color: #334155; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  th, td { text-align: start; padding: 9px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 700; color: #071426; width: 34%; }
+  .values-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-top: 8px; }
+  .val-item { font-size: 13px; color: #334155; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
+  .val-item strong { color: #071426; }
+  .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 36px; font-size: 12px; color: #475569; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .footer strong { color: #071426; }
+  @media (max-width: 640px) { .two-col, .values-grid, .footer { grid-template-columns: 1fr; } .hero, .content, .footer { padding: 22px 20px; } }
+  @media print { body { background: #fff; } .toolbar { display: none; } .sheet { box-shadow: none; border: 0; margin: 0; max-width: 100%; } }
+</style>
+</head>
 <body>
-<h1>AFRINOVERA Technologies</h1>
-<p><strong>Tagline:</strong> Innovation Beyond Boundaries.</p>
-<p><strong>Brand Statement:</strong> Building intelligent solutions. Creating global opportunities. Shaping the future through technology.</p>
-<hr/>
-<h2>Vision</h2>
-<p>To become a globally recognized technology company delivering innovative, reliable and accessible digital solutions that contribute to a connected and technology-driven future.</p>
-<h2>Mission</h2>
-<p>To provide professional technology services, develop effective software solutions and empower individuals and organizations through reliable, secure and innovative technology.</p>
-<h2>Core Values</h2>
-<ul>${EIGHT_VALUES.map((v) => `<li><strong>${v.title}:</strong> ${v.desc}</li>`).join('')}</ul>
-<h2>Core Practice Areas</h2>
-<ol>
-<li>Web Development & Design</li>
-<li>Software Solutions</li>
-<li>Cybersecurity Solutions (Strictly System-Owner Authorized)</li>
-<li>Computer & System Repair</li>
-<li>IT Infrastructure & Networking</li>
-<li>Technology Consulting & Support</li>
-</ol>
-<hr/>
-<p>Contact: info@afrinovera.com | Quotes: quotes@afrinovera.com | Support: support@afrinovera.com</p>
-</body></html>`;
+<div class="toolbar no-print">
+  <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+</div>
+<div class="sheet">
+  <div class="hero">
+    <div class="brand-row">
+      <div class="brand-lockup">
+        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#0F294A"/>
+          <path d="M18 48L32 14L46 48H39L32 30L25 48H18Z" fill="#FFFFFF"/>
+          <circle cx="32" cy="40" r="4" fill="#22D3EE"/>
+        </svg>
+        <div>
+          <p class="brand-name">${escapeProfileHtml(companyName)}</p>
+          <p class="brand-sub">Corporate Profile Dossier</p>
+        </div>
+      </div>
+      <span class="doc-tag">Issued ${escapeProfileHtml(generatedDate)}</span>
+    </div>
+    <p class="tagline">${escapeProfileHtml(tagline)}</p>
+    <p class="statement">${escapeProfileHtml(brandStatement)}</p>
+  </div>
+
+  <div class="content">
+    <h2>Vision &amp; Mission</h2>
+    <div class="two-col">
+      <div class="box">
+        <h3>Our Vision</h3>
+        <p>To become a globally recognized technology company delivering innovative, reliable and accessible digital solutions that contribute to a connected and technology-driven future.</p>
+      </div>
+      <div class="box">
+        <h3>Our Mission</h3>
+        <p>To provide professional technology services, develop effective software solutions and empower individuals and organizations through reliable, secure and innovative technology.</p>
+      </div>
+    </div>
+
+    <h2>Six Core Practice Areas</h2>
+    <table>
+      <tbody>
+      ${PRACTICE_AREAS.map(
+        (area, index) =>
+          `<tr><th><span dir="ltr">0${index + 1}.</span> ${escapeProfileHtml(area.name)}</th><td>${escapeProfileHtml(area.focus)}</td></tr>`
+      ).join('')}
+      </tbody>
+    </table>
+
+    <h2>Eight Core Values</h2>
+    <div class="values-grid">
+      ${EIGHT_VALUES.map(
+        (v, idx) =>
+          `<div class="val-item"><strong><span dir="ltr">0${idx + 1}.</span> ${escapeProfileHtml(v.title)}:</strong> ${escapeProfileHtml(v.desc)}</div>`
+      ).join('')}
+    </div>
+
+    <h2>Ethical &amp; Delivery Standards</h2>
+    <div class="box">
+      <p>Every engagement follows an eight-step delivery discipline: consultation, requirements analysis, itemized quotation (USD, ETB, or EUR), architecture design, implementation, thorough QA testing, controlled handover, and Client Portal support. Security assessments are conducted strictly with formal written system-owner authorization.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>
+      <div><strong>General:</strong> <span dir="ltr">${escapeProfileHtml(primaryEmail)}</span></div>
+      <div><strong>Quotations:</strong> <span dir="ltr">${escapeProfileHtml(quotesEmail)}</span></div>
+      <div><strong>Support:</strong> <span dir="ltr">${escapeProfileHtml(supportEmail)}</span></div>
+      <div><strong>Privacy:</strong> <span dir="ltr">${escapeProfileHtml(privacyEmail)}</span></div>
+    </div>
+    <div>
+      ${phone ? `<div><strong>Phone:</strong> <span dir="ltr">${escapeProfileHtml(phone)}</span></div>` : ''}
+      <div><strong>Location:</strong> ${escapeProfileHtml(officeAddress)}</div>
+      <div><strong>Business Hours:</strong> ${escapeProfileHtml(businessHoursText)}</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>`;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -173,20 +335,24 @@ export function CompanyPages() {
       />
 
       <PageHeroBanner
-        eyebrow="About AFRINOVERA Technologies"
-        title="Innovation Beyond Boundaries."
-        description="Building intelligent solutions. Creating global opportunities. Shaping the future through technology."
+        eyebrow={t(locale, 'company.eyebrow')}
+        title={locale === 'en' ? tagline : t(locale, 'hero.tagline')}
+        description={locale === 'en' ? brandStatement : t(locale, 'hero.statement')}
       >
         <div className="mt-6 flex flex-wrap gap-3">
           <Button onClick={handleDownloadProfile}>
             <Download className="h-4 w-4" />
-            {downloaded ? 'Profile Downloaded' : 'Download Company Profile'}
+            {downloaded ? 'Profile Downloaded' : t(locale, 'company.downloadProfile')}
+          </Button>
+          <Button variant="secondaryDark" onClick={() => setProfilePreviewOpen(true)}>
+            <FileText className="h-4 w-4" />
+            Preview Profile
           </Button>
           <Button variant="secondaryDark" onClick={() => navigate('/services')}>
-            Explore Our Services
+            {t(locale, 'hero.ctaPrimary')}
           </Button>
           <Button variant="secondaryDark" onClick={() => navigate('/contact')}>
-            Contact Our Team
+            {t(locale, 'hero.ctaContact')}
           </Button>
         </div>
       </PageHeroBanner>
@@ -305,7 +471,7 @@ export function CompanyPages() {
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {EIGHT_VALUES.map((val, idx) => (
               <Card key={val.title} padding="md">
-                <span className={TYPOGRAPHY.scale.monoIndex}>0{idx + 1}.</span>
+                <span dir="ltr" className={TYPOGRAPHY.scale.monoIndex}>0{idx + 1}.</span>
                 <h3 className="mt-2 font-display text-base font-bold text-navy-900">{val.title}</h3>
                 <p className={`mt-2 ${TYPOGRAPHY.scale.body}`}>{val.desc}</p>
               </Card>
@@ -329,7 +495,7 @@ export function CompanyPages() {
                 Every engagement follows our eight-step delivery process—starting with listening carefully to how your organization operates, documenting clear requirements, issuing an itemized proposal, building in verifiable stages, testing thoroughly across devices, and standing behind our work with ongoing support.
               </p>
               <Button variant="secondaryDark" onClick={() => navigate('/process')}>
-                See Our 8-Step Process <ArrowRight className="h-4 w-4" />
+                {t(locale, 'section.exploreProcess')} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Button>
             </Card>
 
@@ -362,10 +528,10 @@ export function CompanyPages() {
           <Card padding="lg" className="space-y-3">
             <div className="flex items-center gap-2 font-display text-lg font-bold text-navy-900">
               <Users className="h-5 w-5 text-blue-700 shrink-0" />
-              <h2>Leadership & Governance</h2>
+              <h2>Leadership & Accountability</h2>
             </div>
             <p className={TYPOGRAPHY.scale.body}>
-              AFRINOVERA operates through structured functional accountability across Executive Leadership, Operations & Project Management, Software & Web Engineering, Security & Infrastructure Practices, and Client Support—enforced internally via server-side role permissions. Individual team profiles are published only as verified staff details are approved.
+              AFRINOVERA is organized around clear operational accountability across Executive Leadership, Project Management, Software & Web Engineering, Security & Infrastructure Practices, and Client Support—ensuring every client engagement has a dedicated owner from scoping through handover.
             </p>
           </Card>
 
@@ -388,7 +554,7 @@ export function CompanyPages() {
                 <h2>Quality & Security Commitment</h2>
               </div>
               <p className={TYPOGRAPHY.scale.body}>
-                We enforce server-side authorization, strict input validation, auditable workflow logs, and explicit written owner authorization before any security review. Demonstration showcases are always clearly labeled as prototypes or reference designs.
+                Every project follows rigorous permission controls, data validation, auditable change history, and verified backup procedures. Security reviews begin only after written system-owner authorization, and reference blueprints in our showcase are always marked transparently.
               </p>
             </Card>
           </div>
@@ -407,10 +573,10 @@ export function CompanyPages() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => navigate('/partnerships')}>
-                Partner With Us <ArrowRight className="h-4 w-4" />
+                Partner With Us <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Button>
               <Button variant="secondaryDark" onClick={() => navigate('/careers')}>
-                View Open Careers
+                {t(locale, 'nav.careers')}
               </Button>
             </div>
           </Card>
@@ -422,20 +588,84 @@ export function CompanyPages() {
               </div>
               <h3 className="font-display text-xl font-bold text-navy-900">Download AFRINOVERA Overview</h3>
               <p className={TYPOGRAPHY.scale.body}>
-                Download a clean, printable overview summarizing AFRINOVERA Technologies’ identity, vision, mission, eight core values, and six practice areas.
+                Download or preview a branded, print/PDF-ready corporate dossier summarizing AFRINOVERA Technologies’ vision, mission, eight core values, six practice areas, and verified contact channels.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Button variant="navy" onClick={handleDownloadProfile}>
-                <Download className="h-4 w-4" /> Download Profile (.html)
+                <Download className="h-4 w-4" /> {downloaded ? 'Downloaded' : t(locale, 'company.downloadProfile')}
+              </Button>
+              <Button variant="secondaryLight" onClick={() => setProfilePreviewOpen(true)}>
+                <FileText className="h-4 w-4" /> Preview & Print
               </Button>
               <Button variant="secondaryLight" onClick={() => navigate('/quote')}>
-                Request a Quotation
+                {t(locale, 'cta.requestQuotation')}
               </Button>
             </div>
           </Card>
         </div>
       </section>
+
+      <Modal
+        open={profilePreviewOpen}
+        onClose={() => setProfilePreviewOpen(false)}
+        eyebrow="Corporate Profile Dossier"
+        title={companyName}
+        footer={
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={handleDownloadProfile}>
+              <Download className="h-4 w-4" /> Download Printable HTML
+            </Button>
+            <Button variant="secondaryLight" onClick={() => window.print()}>
+              <Printer className="h-4 w-4" /> Print Page
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-5 text-sm">
+          <div className="rounded-lg bg-navy-900 p-4 text-white">
+            <p className="font-display text-base font-bold">{tagline}</p>
+            <p className="mt-1 text-xs text-slate-300">{brandStatement}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+              <p className="font-bold text-navy-900">Our Vision</p>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                To become a globally recognized technology company delivering innovative, reliable and accessible digital solutions that contribute to a connected and technology-driven future.
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+              <p className="font-bold text-navy-900">Our Mission</p>
+              <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                To provide professional technology services, develop effective software solutions and empower individuals and organizations through reliable, secure and innovative technology.
+              </p>
+            </div>
+          </div>
+          <div>
+            <p className="font-bold text-navy-900 mb-2">Six Core Practice Areas</p>
+            <ul className="space-y-1.5 text-xs text-slate-700">
+              {PRACTICE_AREAS.map((area, idx) => (
+                <li key={area.name}>
+                  <strong><span dir="ltr">0{idx + 1}.</span> {area.name}:</strong> {area.focus}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="border-t border-slate-200 pt-3 text-xs text-slate-600 space-y-1">
+            <p>
+              <strong>{t(locale, 'footer.general')}:</strong> <span dir="ltr">{primaryEmail}</span> ·{' '}
+              <strong>{t(locale, 'footer.quotes')}:</strong> <span dir="ltr">{quotesEmail}</span> ·{' '}
+              <strong>{t(locale, 'footer.support')}:</strong> <span dir="ltr">{supportEmail}</span>
+            </p>
+            {phone && (
+              <p>
+                <strong>{t(locale, 'footer.phone')}:</strong> <span dir="ltr">{phone}</span>
+              </p>
+            )}
+            <p><strong>Operations:</strong> {officeAddress} · {businessHoursText}</p>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

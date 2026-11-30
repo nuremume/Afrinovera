@@ -52,6 +52,29 @@ export function registerAdminProjectsSupportRoutes(router: Router, repos: Afrino
   );
 
   router.post(
+    '/projects/:id/messages',
+    requirePermission('projects:manage'),
+    validateBody(
+      z.object({
+        body: z.string().trim().min(2).max(4000),
+        isInternalNote: z.boolean().default(false),
+      })
+    ),
+    (req, res) => {
+      try {
+        const project = repos.admin.postProjectMessage(
+          String(req.params.id),
+          { fullName: req.auth!.fullName, role: req.auth!.roles[0] || 'PROJECT_MANAGER' },
+          req.body
+        );
+        res.status(201).json({ project });
+      } catch (err) {
+        sendRepositoryError(res, err, 'Unable to send project message.');
+      }
+    }
+  );
+
+  router.post(
     '/projects/:id/milestones',
     requirePermission('projects:manage'),
     validateBody(

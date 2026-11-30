@@ -35,16 +35,38 @@ export function registerAdminCmsRecruitmentRoutes(router: Router, repos: Afrinov
   router.patch(
     '/cms/blog-posts/:id',
     requirePermission('cms:manage'),
-    validateBody(z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'SCHEDULED']) })),
+    validateBody(
+      z.object({
+        slug: z.string().min(3).regex(/^[a-z0-9-]+$/).optional(),
+        categorySlug: z.string().min(2).optional(),
+        titleEn: z.string().trim().min(4).max(200).optional(),
+        excerptEn: z.string().trim().min(10).max(500).optional(),
+        contentEn: z.string().trim().min(20).max(20000).optional(),
+        tags: z.array(z.string()).optional(),
+        status: z.enum(['DRAFT', 'PUBLISHED', 'SCHEDULED']).optional(),
+        scheduledFor: z.string().optional(),
+        seoTitle: z.string().max(180).optional(),
+        seoDescription: z.string().max(320).optional(),
+      })
+    ),
     (req, res) => {
       try {
-        const post = repos.admin.updateBlogPostStatus(String(req.params.id), req.auth!.fullName, req.body.status);
+        const post = repos.admin.updateBlogPost(String(req.params.id), req.auth!.fullName, req.body);
         res.json({ post });
       } catch (err) {
-        sendRepositoryError(res, err, 'Unable to update article status.');
+        sendRepositoryError(res, err, 'Unable to update article.');
       }
     }
   );
+
+  router.delete('/cms/blog-posts/:id', requirePermission('cms:manage'), (req, res) => {
+    try {
+      repos.admin.deleteBlogPost(String(req.params.id), req.auth!.fullName);
+      res.json({ ok: true, id: String(req.params.id) });
+    } catch (err) {
+      sendRepositoryError(res, err, 'Unable to delete article.');
+    }
+  });
 
   router.post(
     '/cms/faqs',
@@ -65,6 +87,36 @@ export function registerAdminCmsRecruitmentRoutes(router: Router, repos: Afrinov
       }
     }
   );
+
+  router.patch(
+    '/cms/faqs/:id',
+    requirePermission('cms:manage'),
+    validateBody(
+      z.object({
+        category: z.string().trim().min(2).max(80).optional(),
+        questionEn: z.string().trim().min(5).max(300).optional(),
+        answerEn: z.string().trim().min(10).max(2000).optional(),
+        isPublished: z.boolean().optional(),
+      })
+    ),
+    (req, res) => {
+      try {
+        const faq = repos.admin.updateFaq(String(req.params.id), req.auth!.fullName, req.body);
+        res.json({ faq });
+      } catch (err) {
+        sendRepositoryError(res, err, 'Unable to update FAQ.');
+      }
+    }
+  );
+
+  router.delete('/cms/faqs/:id', requirePermission('cms:manage'), (req, res) => {
+    try {
+      repos.admin.deleteFaq(String(req.params.id), req.auth!.fullName);
+      res.json({ ok: true, id: String(req.params.id) });
+    } catch (err) {
+      sendRepositoryError(res, err, 'Unable to delete FAQ.');
+    }
+  });
 
   router.post(
     '/recruitment/vacancies',
@@ -89,15 +141,52 @@ export function registerAdminCmsRecruitmentRoutes(router: Router, repos: Afrinov
   );
 
   router.patch(
+    '/recruitment/vacancies/:id',
+    requirePermission('recruitment:manage'),
+    validateBody(
+      z.object({
+        isPublished: z.boolean().optional(),
+        title: z.string().trim().min(3).max(160).optional(),
+        department: z.string().trim().min(2).max(100).optional(),
+        location: z.string().trim().min(2).max(120).optional(),
+        summary: z.string().trim().min(10).max(1500).optional(),
+      })
+    ),
+    (req, res) => {
+      try {
+        const vacancy = repos.admin.updateVacancy(String(req.params.id), req.auth!.fullName, req.body);
+        res.json({ vacancy });
+      } catch (err) {
+        sendRepositoryError(res, err, 'Unable to update vacancy.');
+      }
+    }
+  );
+
+  router.delete('/recruitment/vacancies/:id', requirePermission('recruitment:manage'), (req, res) => {
+    try {
+      repos.admin.deleteVacancy(String(req.params.id), req.auth!.fullName);
+      res.json({ ok: true, id: String(req.params.id) });
+    } catch (err) {
+      sendRepositoryError(res, err, 'Unable to delete vacancy.');
+    }
+  });
+
+  router.patch(
     '/recruitment/applications/:id',
     requirePermission('recruitment:manage'),
-    validateBody(z.object({ status: z.enum(['SUBMITTED', 'UNDER_REVIEW', 'SHORTLISTED', 'ARCHIVED']) })),
+    validateBody(
+      z.object({
+        status: z.enum(['SUBMITTED', 'UNDER_REVIEW', 'SHORTLISTED', 'ARCHIVED']),
+        internalNotes: z.string().max(2000).optional(),
+      })
+    ),
     (req, res) => {
       try {
         const application = repos.admin.updateJobApplicationStatus(
           String(req.params.id),
           req.auth!.fullName,
-          req.body.status
+          req.body.status,
+          req.body.internalNotes
         );
         res.json({ application });
       } catch (err) {
@@ -109,13 +198,23 @@ export function registerAdminCmsRecruitmentRoutes(router: Router, repos: Afrinov
   router.patch(
     '/partnerships/:id',
     requirePermission('partnerships:manage'),
-    validateBody(z.object({ status: z.enum(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'DECLINED']) })),
+    validateBody(
+      z.object({
+        status: z.enum(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'DECLINED']),
+        assignedStaffName: z.string().max(120).optional(),
+        internalNotes: z.string().max(2000).optional(),
+      })
+    ),
     (req, res) => {
       try {
         const partnership = repos.admin.updatePartnershipStatus(
           String(req.params.id),
           req.auth!.fullName,
-          req.body.status
+          req.body.status,
+          {
+            assignedStaffName: req.body.assignedStaffName,
+            internalNotes: req.body.internalNotes,
+          }
         );
         res.json({ partnership });
       } catch (err) {
